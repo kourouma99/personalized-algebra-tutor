@@ -39,6 +39,10 @@ await new Promise((r) => setTimeout(r, 10));
 const { state } = await load("js/state.js");
 const { default: quadratic } = await load("js/concepts/algebra/quadratic.js");
 const { getScenario } = await load("js/data/sampleScenarios.js");
+const { LINES } = await load("js/views/feedbackText.js");
+// feedback wording is picked at random from a pool
+const wrongLines = [...LINES.wrong, ...LINES.wrongTable, ...LINES.wrongGraph];
+const assertLine = (text, pool) => assert.ok(pool.includes(text), `feedback: "${text}"`);
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const hidden = (id) => document.getElementById(id).hidden;
@@ -76,7 +80,7 @@ origLog("params:", state.params, "|", $("#scenario h2").textContent);
 
 // 1. Explore
 pick("explore-predict", false);
-assert.match(lastFeedback(), /Not quite/);
+assertLine(lastFeedback(), wrongLines);
 pick("explore-predict", true);
 nav("Next").click();
 
@@ -94,7 +98,7 @@ type([y(2 * h)]);
 assert.equal($$("#flow form").length, 2, "vertex question after the table");
 assert.match($$("#flow .flow-prompt").at(-1).textContent, a < 0 ? /highest/ : /lowest/);
 type([h, k]);
-assert.equal(lastFeedback(), "Correct!");
+assertLine(lastFeedback(), LINES.correct);
 nav("Next").click();
 
 // 3. Represent: y = [a](x - [h])^2 + [k], then 4 graphs
@@ -102,7 +106,7 @@ const eqText = $("#flow .flow-equation").textContent;
 assert.ok(eqText.includes("y =") && eqText.includes("x -") && eqText.includes("^{2} +"), `equation layout: ${eqText}`);
 assert.equal($$("#flow .flow-equation input").length, 3, "three boxes");
 type([a, -h, k]);
-assert.match(lastFeedback(), /Not quite/);
+assertLine(lastFeedback(), wrongLines);
 help("Need a hint?").click();
 assert.match($$("#flow .flow-hint").at(-1).textContent, /after x - is the x of the/, "hint names only the wrong box");
 type([a, h, k]);
@@ -130,7 +134,7 @@ assert.ok(zoom && zoom.box[2] < 2 * h + 2, "zoomed reading graph over 0..2h");
 const mainBoard = boards.filter((b) => b.id === "graph-surface").at(-1);
 assert.ok(mainBoard.created.some((e) => e.type === "point" && e.args[0] === solve.answer && e.args[1] === solve.target), "answer highlighted");
 type([(y(read.readX) + read.yStep * 0.3).toFixed(2)]);
-assert.equal(lastFeedback(), "Correct!");
+assertLine(lastFeedback(), LINES.correct);
 nav("Next").click();
 
 // 5. Explain

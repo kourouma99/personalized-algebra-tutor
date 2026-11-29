@@ -73,6 +73,9 @@ function typeAndCheck(values) {
 
 // The main walkthrough uses the "both" format; the others are checked near the end
 const { default: linearFlow } = await load("js/flows/linearFlow.js");
+const { LINES } = await load("js/views/feedbackText.js");
+// feedback wording is picked at random from a pool
+const assertLine = (text, pool, label = "feedback") => assert.ok(pool.includes(text), `${label}: "${text}"`);
 assert.equal(state.responses[0].type, "start", "start entry logged");
 assert.ok(["write", "choose", "both"].includes(state.responses[0].representFormat), "start entry has the format");
 linearFlow.settings.representFormat = "both";
@@ -91,13 +94,16 @@ assert.match($$("#flow .flow-hint")[0].textContent, /^Hint 1: /);
 const firstHint = logOf("hint").at(-1);
 assert.ok(firstHint.item === "explore-predict" && firstHint.attempts === 0, "hint before a try is logged (attempts 0)");
 pick("explore-predict", false);
-assert.equal(feedback(), "Not quite, try again.");
+assertLine(feedback(), LINES.wrong);
+const wrongLine = feedback();
 assert.ok(helpButton("Need a hint?") && !helpButton("Show answer"), "second hint offered");
 helpButton("Need a hint?").click();
 assert.equal($$("#flow .flow-hint").length, 2);
+assert.equal(feedback(), wrongLine, "same line after a redraw");
 assert.ok(helpButton("Show answer") && !helpButton("Need a hint?"), "Show answer after hint 2");
 pick("explore-predict", true);
-assert.equal(feedback(), "Correct!");
+assertLine(feedback(), LINES.correct);
+assert.ok($("#flow .flow-feedback .confetti"), "a new correct answer is celebrated");
 assert.ok(!helpButton("Show answer") && !navButton("Skip for now"), "no help/skip buttons once done");
 navButton("Next").click();
 
@@ -172,7 +178,7 @@ origLog("graph options:", match.options.map((o) => `${o.text}=${o.key} (y=${o.gr
 // Wrong pick: click the GRAPH area, logged by key, card disabled, big graph still hidden
 const wrongIndex = match.options.findIndex((o) => o.key !== "correct");
 cards()[wrongIndex].querySelector(".flow-mini-graph").click();
-assert.equal($$("#flow .flow-feedback").at(-1).textContent, "Not quite, try again.");
+assertLine($$("#flow .flow-feedback").at(-1).textContent, LINES.wrongGraph);
 assert.ok(cards()[wrongIndex].classList.contains("is-wrong") && cards()[wrongIndex].querySelector("button").disabled);
 assert.ok(hidden("graph"), "big graph hidden after wrong pick");
 const lastPick = state.responses.filter((r) => r.item === "represent-match").at(-1);
@@ -196,7 +202,7 @@ const solve = item("solve-question");
 typeAndCheck([solve.answer + 100]);
 typeAndCheck([solve.answer + 101]);
 typeAndCheck([solve.answer + 102]);
-assert.equal(feedback(), "Not quite, try again.", "no automatic reveal after 3 tries");
+assertLine(feedback(), LINES.wrongTable, "no automatic reveal after 3 tries");
 assert.ok(!$("#flow .flow-input").disabled, "still open after 3 tries");
 helpButton("Need a hint?").click();
 helpButton("Need a hint?").click();
@@ -225,9 +231,9 @@ const zoomTop = readBoard.box[1] - readBoard.box[3];
 assert.ok(zoomTop / read.yStep >= 6, "fine grid steps for the tolerance");
 const readAns = state.concept.evaluate(state.params, read.readX);
 typeAndCheck([readAns + read.yStep]); // a full grid step off: wrong
-assert.match($$("#flow .flow-feedback").at(-1).textContent, /Not quite/);
+assertLine($$("#flow .flow-feedback").at(-1).textContent, LINES.wrongGraph);
 typeAndCheck([(readAns + read.yStep * 0.4).toFixed(2)]); // within half a step: right
-assert.equal($$("#flow .flow-feedback").at(-1).textContent, "Correct!");
+assertLine($$("#flow .flow-feedback").at(-1).textContent, LINES.correct);
 origLog("reading:", $$("#flow .flow-prompt").at(-1).textContent, "| y-step", read.yStep, "| box", mainBoard.box.map((v) => +v.toFixed(1)));
 navButton("Next").click();
 
@@ -252,12 +258,16 @@ const decimal = y(3 / 7).toFixed(2);
 const exactNeeded = !Number.isInteger(y(3 / 7));
 typeAndCheck([decimal]);
 const fracFeedback = () => $$("#flow .flow-feedback").at(-1).textContent;
-if (exactNeeded) assert.match(fracFeedback(), /^Correct! Exact value: .*frac/, "exact value shown after a decimal");
+if (exactNeeded) {
+  const [line, exact] = fracFeedback().split(" Exact value: ");
+  assertLine(line, LINES.correct);
+  assert.match(exact, /frac/, "exact value shown after a decimal");
+}
 origLog("after decimal:", fracFeedback());
 const fracForm = $$("#flow form").at(-1);
 fracForm.querySelector("input").value = fracText;
 submit(fracForm);
-assert.equal(fracFeedback(), "Also correct!", "equivalent fraction accepted again");
+assertLine(fracFeedback(), LINES.again, "equivalent fraction accepted again");
 const re = state.responses.filter((r) => r.item === "transfer-f-fraction").at(-1);
 assert.ok(re.reanswer === true && re.correct === true && re.answer === fracText, "re-answer logged");
 // a wrong re-answer keeps the item done
@@ -268,6 +278,14 @@ assert.match(fracFeedback(), /isn't equal.*earlier answer was right/);
 assert.ok(state.flowRun.progress["transfer-f-fraction"].done, "still done");
 assert.match($("#flow .flow-done").textContent, /You skipped: Explain/);
 origLog("end message:", $("#flow .flow-done").textContent);
+// all six steps finished or skipped -> the "Worksheet complete!" card with the counts
+const finishedRun = state.flowRun;
+const hintCount = Object.values(finishedRun.progress).reduce((n, p) => n + p.hints.length, 0);
+assert.equal($("#flow .flow-complete h3").textContent, "Worksheet complete!");
+assert.deepEqual($$("#flow .flow-stats li").map((li) => li.textContent),
+  [`Hints used: ${hintCount}`, `Skips used: ${finishedRun.skipped.length}`]);
+$("#flow .flow-complete button").click();
+assert.ok(state.flowRun !== finishedRun && state.step === 0 && !$("#flow .flow-complete"), "card button starts a new scenario");
 
 // Table: one wrong cell -> targeted hint mentions that cell
 document.getElementById("new-scenario-btn").click();

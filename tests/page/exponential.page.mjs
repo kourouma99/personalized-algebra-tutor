@@ -33,6 +33,10 @@ const load = (p) => import(pathToFileURL(path.join(dir, p)).href);
 await load("js/main.js");
 await new Promise((r) => setTimeout(r, 10));
 const { state } = await load("js/state.js");
+const { LINES } = await load("js/views/feedbackText.js");
+// feedback wording is picked at random from a pool
+const wrongLines = [...LINES.wrong, ...LINES.wrongTable, ...LINES.wrongGraph];
+const assertLine = (text, pool) => assert.ok(pool.includes(text), `feedback: "${text}"`);
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const hidden = (id) => document.getElementById(id).hidden;
@@ -86,7 +90,7 @@ nav("Next").click();
 const eqRow = $("#flow .flow-equation").textContent;
 assert.ok(eqRow.includes("y =") && eqRow.includes("\\Big(") && eqRow.includes("\\Big)^{x}"), `equation layout: ${eqRow}`);
 type([b, a]);
-assert.match(lastFeedback(), /Not quite/);
+assertLine(lastFeedback(), wrongLines);
 help("Need a hint?").click();
 origLog("equation hint 1:", $$("#flow .flow-hint").at(-1).textContent);
 type([a, b]);
@@ -122,7 +126,7 @@ assert.ok(!hidden("formula") && $("#flow .flow-reference"), "formula (represent 
 const prompt = $$("#flow .flow-prompt").at(-1).textContent;
 assert.ok(/ 4 /.test(prompt) && !prompt.includes("{"), `question uses x = 4: ${prompt}`);
 type([y(4)]);
-assert.equal($$("#flow .flow-feedback")[0].textContent, "Correct!");
+assertLine($$("#flow .flow-feedback")[0].textContent, LINES.correct);
 // graph-reading item at a half-way x, answer point (4, y(4)) highlighted
 const read = item("solve-read");
 assert.ok(read && !Number.isInteger(read.readX), `reading at x = ${read?.readX}`);
@@ -133,13 +137,13 @@ assert.ok(hp, "answer point highlighted");
 const zoom = boards.filter((x) => x.id === "reading-solve-read" && !x.freed).at(-1);
 assert.ok(zoom && zoom.box[2] < 6 && zoom.created.length === 1, `zoomed-in reading graph over 0..5: ${zoom?.box}`);
 type([(y(read.readX) - read.yStep * 0.3).toFixed(2)]);
-assert.equal(lastFeedback(), "Correct!");
+assertLine(lastFeedback(), LINES.correct);
 origLog("exp reading:", $$("#flow .flow-prompt").at(-1).textContent, "answer", y(read.readX).toFixed(2), "step", read.yStep);
 nav("Next").click();
 
 // 5. Explain
 pick("explain-a", false);
-assert.match(lastFeedback(), /Not quite/);
+assertLine(lastFeedback(), wrongLines);
 pick("explain-a", true);
 pick("explain-b", true);
 nav("Next").click();

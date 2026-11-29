@@ -24,6 +24,7 @@ import {
 } from "../core/flowEngine.js";
 import { renderMath, renderTextWithMath } from "./mathRender.js";
 import { renderMiniGraphs, renderReadingGraph, clearMiniGraphs } from "./graph.js";
+import { LINES, lineFor } from "./feedbackText.js";
 
 // Small graphs to draw once the step is on the page (JSXGraph needs the elements to exist)
 let pendingGraphs = [];
@@ -49,25 +50,59 @@ function button(label, className, onClick, type = "button") {
   return b;
 }
 
+// A short confetti burst (CSS only; hidden when the student prefers reduced motion)
+function confetti() {
+  const burst = el("span", "confetti");
+  burst.setAttribute("aria-hidden", "true");
+  const pieces = 14;
+  for (let i = 0; i < pieces; i++) {
+    const piece = el("i");
+    const angle = (2 * Math.PI * i) / pieces;
+    const distance = 36 + Math.random() * 40;
+    piece.style.setProperty("--dx", `${Math.round(Math.cos(angle) * distance)}px`);
+    piece.style.setProperty("--dy", `${Math.round(Math.sin(angle) * distance)}px`);
+    piece.style.setProperty("--turn", `${Math.round(Math.random() * 360)}deg`);
+    burst.appendChild(piece);
+  }
+  return burst;
+}
+
+function celebrate(node) {
+  node.classList.add("is-fresh");
+  node.appendChild(confetti());
+}
+
+// Which "try again" lines fit this question
+function wrongPool(item, step) {
+  if (item.readingGraph || item.display === "graphs") return LINES.wrongGraph;
+  if (item.id === "notice-slope") return LINES.wrongSlope;
+  if (step.tables || step.referenceTable) return LINES.wrongTable;
+  return LINES.wrong;
+}
+
 // The short message under an item. A wrong answer only says "try again";
 // help is given when the student asks for it (see helpNode).
-function feedbackNode(feedback, wrongText = "Not quite, try again.") {
+// The wording is picked from views/feedbackText.js, once per answer.
+function feedbackNode(feedback, wrong = LINES.wrong) {
   const node = el("p", "flow-feedback");
   node.setAttribute("role", "status"); // screen readers announce the result
   if (!feedback) return node;
 
   node.classList.add(`is-${feedback.kind}`);
   if (feedback.kind === "correct") {
-    const text = feedback.text ?? (feedback.again ? "Also correct!" : "Correct!");
-    renderTextWithMath(node, feedback.exactText ? `${text} Exact value: ${feedback.exactText}` : text);
+    const { line, fresh } = lineFor(feedback, feedback.again ? LINES.again : LINES.correct);
+    renderTextWithMath(node, feedback.exactText ? `${line} Exact value: ${feedback.exactText}` : line);
+    if (fresh) celebrate(node);
   }
   if (feedback.kind === "wrong-again") {
     node.classList.add("is-wrong");
-    node.textContent = "That one isn't equal to the answer. Your earlier answer was right.";
+    node.textContent = lineFor(feedback, LINES.wrongAgain).line;
   }
   if (feedback.kind === "invalid") node.textContent = "Type a number, like 12, -3, 2.5 or 12/7.";
-  if (feedback.kind === "wrong") node.textContent = wrongText;
-  if (feedback.kind === "revealed") renderTextWithMath(node, `The answer is ${feedback.answerText}. Let's keep going.`);
+  if (feedback.kind === "wrong") node.textContent = lineFor(feedback, wrong).line;
+  if (feedback.kind === "revealed") {
+    renderTextWithMath(node, `The answer is ${feedback.answerText}. ${lineFor(feedback, LINES.revealed).line}`);
+  }
   return node;
 }
 
@@ -120,10 +155,17 @@ function checkButton(disabled) {
   return b;
 }
 
+// "(x)" after a column name, kept together so it never breaks across two lines
+function bracketed(symbol) {
+  const wrap = el("span", "nowrap");
+  wrap.append(document.createTextNode("("), symbol, document.createTextNode(")"));
+  return wrap;
+}
+
 // ---------- item types ----------
 
 // Choice where every option is a small graph (option.graph = params for that line)
-function renderGraphChoice(item, progress, run, handlers) {
+function renderGraphChoice(item, progress, run, handlers, step) {
   const wrap = el("div", "flow-item");
   wrap.appendChild(mathText("p", "flow-prompt", item.prompt));
 
@@ -154,12 +196,12 @@ function renderGraphChoice(item, progress, run, handlers) {
   const paramsList = item.options.map((o) => o.graph);
   pendingGraphs.push({ ids, paramsList, fitList: item.graphFit ?? paramsList });
 
-  wrap.append(grid, feedbackNode(progress.feedback), helpNode(item, progress, run, handlers));
+  wrap.append(grid, feedbackNode(progress.feedback, wrongPool(item, step)), helpNode(item, progress, run, handlers));
   return withDev(wrap, [item.id], run, handlers);
 }
 
-function renderChoice(item, progress, run, handlers) {
-  if (item.display === "graphs") return renderGraphChoice(item, progress, run, handlers);
+function renderChoice(item, progress, run, handlers, step) {
+  if (item.display === "graphs") return renderGraphChoice(item, progress, run, handlers, step);
   const wrap = el("div", "flow-item");
   wrap.appendChild(mathText("p", "flow-prompt", item.prompt));
 
@@ -174,11 +216,11 @@ function renderChoice(item, progress, run, handlers) {
     choices.appendChild(b);
   }
 
-  wrap.append(choices, feedbackNode(progress.feedback), helpNode(item, progress, run, handlers));
+  wrap.append(choices, feedbackNode(progress.feedback, wrongPool(item, step)), helpNode(item, progress, run, handlers));
   return withDev(wrap, [item.id], run, handlers);
 }
 
-function renderNumber(item, progress, run, handlers) {
+function renderNumber(item, progress, run, handlers, step) {
   const form = el("form", "flow-item");
   const row = el("div", "flow-row");
   const input = numberInput("Your answer", progress.lastAnswer);
@@ -202,12 +244,12 @@ function renderNumber(item, progress, run, handlers) {
     form.appendChild(surface);
     pendingReadingGraphs.push({ id: surface.id, params: item.readingGraph.params });
   }
-  form.append(row, feedbackNode(progress.feedback), helpNode(item, progress, run, handlers));
+  form.append(row, feedbackNode(progress.feedback, wrongPool(item, step)), helpNode(item, progress, run, handlers));
   return withDev(form, [item.id], run, handlers);
 }
 
 // "y = [ ]x + [ ]": one input after each part (item.parts), then item.after if given
-function renderPair(item, progress, run, handlers) {
+function renderPair(item, progress, run, handlers, step) {
   const form = el("form", "flow-item");
   const row = el("div", "flow-row flow-equation");
   const last = Array.isArray(progress.lastAnswer) ? progress.lastAnswer : [];
@@ -236,10 +278,30 @@ function renderPair(item, progress, run, handlers) {
   form.append(
     mathText("p", "flow-prompt", item.prompt),
     row,
-    feedbackNode(progress.feedback),
+    feedbackNode(progress.feedback, wrongPool(item, step)),
     helpNode(item, progress, run, handlers)
   );
   return withDev(form, [item.id], run, handlers);
+}
+
+// The table's single feedback line. A table finished with help from "Show answer"
+// gets no celebration.
+function tableFeedback(items, run, groupId, wrongXs) {
+  const progresses = items.map((it) => getProgress(run, it.id));
+  const node = feedbackNode(null);
+  if (progresses.every((p) => p.done)) {
+    const revealed = progresses.some((p) => p.revealed);
+    // the first cell's progress object stands for "this table was finished"
+    const { line, fresh } = lineFor(progresses[0], revealed ? LINES.revealed : LINES.correct);
+    node.classList.add(revealed ? "is-revealed" : "is-correct");
+    node.textContent = run.groupMessages[groupId] ?? (revealed ? `Table complete. ${line}` : line);
+    if (fresh && !revealed) celebrate(node);
+  } else if (wrongXs.length) {
+    const { feedback } = progresses[items.findIndex((it) => it.x === wrongXs[0])];
+    node.classList.add("is-wrong");
+    node.textContent = `${lineFor(feedback, LINES.wrongTable).line} (check x = ${wrongXs.join(", ")})`;
+  }
+  return node;
 }
 
 // A table where some y cells are inputs. One Check button checks every filled cell.
@@ -255,7 +317,7 @@ function renderTable(table, items, run, groupId, handlers) {
     const symbol = el("span");
     renderMath(symbol, v);
     const name = table.columns[v];
-    if (name && name !== v) th.append(document.createTextNode(`${name} (`), symbol, document.createTextNode(")"));
+    if (name && name !== v) th.append(document.createTextNode(`${name} `), bracketed(symbol));
     else th.appendChild(symbol); // no story label: just "x"
     headRow.appendChild(th);
   }
@@ -308,10 +370,7 @@ function renderTable(table, items, run, groupId, handlers) {
   form.append(tableEl, checkButton(allDone));
 
   // One message for the whole table ("Nice, you've got the pattern!" after auto-fill)
-  let message = null;
-  if (allDone) message = { kind: "correct", text: run.groupMessages[groupId] ?? "Correct!" };
-  else if (wrongXs.length) message = { kind: "wrong" };
-  form.appendChild(feedbackNode(message, `Not quite, try again (check x = ${wrongXs.join(", ")}).`));
+  form.appendChild(tableFeedback(items, run, groupId, wrongXs));
 
   // Help for one cell: the first unfinished cell that has been tried, else the first unfinished one
   const open = items.filter((it) => !getProgress(run, it.id).done);
@@ -334,7 +393,7 @@ function renderReferenceTable(run, groupId) {
     const symbol = el("span");
     renderMath(symbol, v);
     const name = data.table.columns[v];
-    if (name && name !== v) th.append(document.createTextNode(`${name} (`), symbol, document.createTextNode(")"));
+    if (name && name !== v) th.append(document.createTextNode(`${name} `), bracketed(symbol));
     else th.appendChild(symbol);
     headRow.appendChild(th);
   }
@@ -349,6 +408,35 @@ function renderReferenceTable(run, groupId) {
   tableEl.append(thead, tbody);
   wrap.appendChild(tableEl);
   return wrap;
+}
+
+// ---------- the end of the worksheet ----------
+
+function doneMessage(run, finished) {
+  const skippedNames = run.steps
+    .map((s, i) => (isStepSkipped(run, i) ? sequenceSteps[i]?.title ?? s.id : null))
+    .filter(Boolean);
+  const text = skippedNames.length
+    ? `You reached the end! You skipped: ${skippedNames.join(", ")}. Click a step in the bar at the top to go back to it.`
+    : finished
+      ? "You finished every step! Click New scenario to try another story."
+      : "You reached the end! Click New scenario to try another story.";
+  return el("p", skippedNames.length ? "flow-done has-skipped" : "flow-done", text);
+}
+
+// The final card, with how much help was used (counted from the run; nothing new is logged)
+function completeCard(run, message, handlers) {
+  const hints = Object.values(run.progress).reduce((total, p) => total + p.hints.length, 0);
+  const card = el("div", "flow-complete");
+  const stats = el("ul", "flow-stats");
+  stats.append(el("li", "", `Hints used: ${hints}`), el("li", "", `Skips used: ${run.skipped.length}`));
+  card.append(
+    el("h3", "", "Worksheet complete!"),
+    message,
+    stats,
+    button("New scenario", "btn btn-big", handlers.onNewScenario)
+  );
+  return card;
 }
 
 // ---------- the whole step ----------
@@ -394,9 +482,9 @@ export function renderFlow(state, handlers) {
       continue;
     }
     const progress = getProgress(run, item.id);
-    if (item.type === "choice") container.appendChild(renderChoice(item, progress, run, handlers));
-    if (item.type === "number") container.appendChild(renderNumber(item, progress, run, handlers));
-    if (item.type === "pair") container.appendChild(renderPair(item, progress, run, handlers));
+    if (item.type === "choice") container.appendChild(renderChoice(item, progress, run, handlers, step));
+    if (item.type === "number") container.appendChild(renderNumber(item, progress, run, handlers, step));
+    if (item.type === "pair") container.appendChild(renderPair(item, progress, run, handlers, step));
   }
 
   // Back / Skip for now / Next
@@ -420,16 +508,13 @@ export function renderFlow(state, handlers) {
   nav.appendChild(right);
   container.appendChild(nav);
 
-  if (isLast && movable) {
-    const skippedNames = run.steps
-      .map((s, i) => (isStepSkipped(run, i) ? sequenceSteps[i]?.title ?? s.id : null))
-      .filter(Boolean);
-    const text = skippedNames.length
-      ? `You reached the end! You skipped: ${skippedNames.join(", ")}. Click a step in the bar at the top to go back to it.`
-      : complete
-        ? "You finished every step! Click New scenario to try another story."
-        : "You reached the end! Click New scenario to try another story.";
-    container.appendChild(el("p", skippedNames.length ? "flow-done has-skipped" : "flow-done", text));
+  // The end: shown on the last step, or anywhere once every step is truly finished.
+  // With all six steps finished or skipped it becomes the "Worksheet complete!" card.
+  const allFinished = run.steps.every((_, i) => isStepComplete(run, i));
+  if (allFinished || (isLast && movable)) {
+    const message = doneMessage(run, allFinished || complete);
+    const allPassed = run.steps.every((_, i) => canMoveOn(run, i));
+    container.appendChild(allPassed ? completeCard(run, message, handlers) : message);
   }
 
   // Now that the step is on the page, draw its small graphs (same axes for all of one item)

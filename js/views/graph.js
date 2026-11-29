@@ -62,11 +62,37 @@ function boardOptionsFor(interactive) {
   };
 }
 
-// Hover style for table points: JSXGraph's default hover colour is a pale blue that
-// is hard to see, so hovered points turn dark, grow, and show their coordinates.
+// Colours come from the CSS variables in css/base.css, so graphs match the page.
+// The second value is used if the stylesheet isn't there (e.g. tests in Node).
+function themeColor(name, fallback) {
+  const style = window.getComputedStyle?.(document.documentElement);
+  return style?.getPropertyValue(name).trim() || fallback;
+}
+const textColor = () => themeColor("--color-text", "#1f2a44");
+const mutedColor = () => themeColor("--color-muted", "#4f5973");
+const inkColor = () => themeColor("--color-ink", "#2b4a9b");
+const pointColor = () => themeColor("--color-ink-light", "#4c6cc0");
+const hoverColor = () => themeColor("--color-ink-dark", "#1e3a8a");
+const answerColor = () => themeColor("--color-orange", "#a8480a"); // the student's answer
+
+// Both axes in the notebook colours. extra (optional): { x, y } attributes to add, e.g. gridTicks
+function themedAxes(extra = {}) {
+  const axis = (more = {}) => ({
+    strokeColor: mutedColor(),
+    highlightStrokeColor: mutedColor(),
+    ticks: { strokeColor: inkColor(), label: { strokeColor: textColor() }, ...more.ticks },
+  });
+  return { x: axis(extra.x), y: axis(extra.y) };
+}
+
+// The look of every curve (a straight line is drawn as a curve too)
+function curveStyle() {
+  return { strokeWidth: 2.5, strokeColor: inkColor(), highlightStrokeColor: hoverColor() };
+}
+
+// Hover style for table points: hovered points turn dark, grow, and show their coordinates.
 const POINT_SIZE = 2;
 const HOVER_SIZE = 5;
-const HOVER_COLOR = "#1e3a8a"; // dark blue
 
 // "16.43" instead of "16.428571428571427"; whole numbers stay as they are
 function formatCoordinate(v) {
@@ -79,10 +105,13 @@ function formatCoordinate(v) {
   inner side of the point so it doesn't fall off the edge of the graph.
 */
 function addHoverPoint(board, p, [left, top, right, bottom]) {
+  const HOVER_COLOR = hoverColor();
   const point = board.create("point", [p.x, p.y], {
     fixed: true,
     name: "",
     size: POINT_SIZE,
+    fillColor: pointColor(),
+    strokeColor: pointColor(),
     highlightFillColor: HOVER_COLOR,
     highlightStrokeColor: HOVER_COLOR,
     highlightFillOpacity: 1,
@@ -164,14 +193,12 @@ export function renderMiniGraphs(elementIds, concept, paramsList, fitList = para
       element.textContent = "Graph unavailable.";
       return;
     }
-    const board = JXG.JSXGraph.initBoard(id, { ...boardOptionsFor(false), boundingbox: box });
-    board.create("curve", [curves[i].xs, curves[i].ys], { strokeWidth: 2, highlight: false });
+    const board = JXG.JSXGraph.initBoard(id, { ...boardOptionsFor(false), boundingbox: box, defaultAxes: themedAxes() });
+    board.create("curve", [curves[i].xs, curves[i].ys], { ...curveStyle(), highlight: false });
     miniBoards.push(board);
   });
   return box;
 }
-
-const HIGHLIGHT_COLOR = "#7048e8"; // purple: the student's answer, unlike the orange table dots
 
 // Axis ticks that run across the whole graph (grid lines) at a fixed step
 function gridTicks(step) {
@@ -196,16 +223,16 @@ export function renderReadingGraph(elementId, concept, params) {
   const board = JXG.JSXGraph.initBoard(elementId, {
     ...boardOptionsFor(false),
     boundingbox: view.box,
-    defaultAxes: { x: gridTicks(view.xStep), y: gridTicks(view.yStep) },
+    defaultAxes: themedAxes({ x: gridTicks(view.xStep), y: gridTicks(view.yStep) }),
   });
   const curve = sampleCurve(concept, params, 200);
-  board.create("curve", [curve.xs, curve.ys], { strokeWidth: 2, highlight: false });
+  board.create("curve", [curve.xs, curve.ys], { ...curveStyle(), highlight: false });
   miniBoards.push(board);
   return view;
 }
 
 /*
-  options.highlight = { x, y }: mark that point (e.g. the Solve answer) in purple with its
+  options.highlight = { x, y }: mark that point (e.g. the Solve answer) in orange with its
   coordinates, and switch to the wide view from core/graphScale.js readingView: the x
   range is stretched to include the point, with grid lines. (The reading question itself
   uses its own zoomed-in graph, renderReadingGraph.)
@@ -228,7 +255,7 @@ export function renderGraph(state, labels, options = {}) {
   graphBoard = JXG.JSXGraph.initBoard("graph-surface", {
     ...boardOptionsFor(state.graphInteractive),
     boundingbox: [left, top, right, bottom],
-    ...(view && { defaultAxes: { x: gridTicks(view.xStep), y: gridTicks(view.yStep) } }),
+    defaultAxes: themedAxes(view ? { x: gridTicks(view.xStep), y: gridTicks(view.yStep) } : {}),
   });
 
   // Smooth line: sample many x values between the table points. Still computed by
@@ -236,7 +263,7 @@ export function renderGraph(state, labels, options = {}) {
   // highlighted point lies past the table (e.g. x = 40).
   const curveParams = view ? { ...state.params, xMax: view.xMax } : state.params;
   const curve = sampleCurve(state.concept, curveParams, view ? 400 : 100);
-  graphBoard.create("curve", [curve.xs, curve.ys], { strokeWidth: 2 });
+  graphBoard.create("curve", [curve.xs, curve.ys], curveStyle());
 
   for (const p of points) addHoverPoint(graphBoard, p, [left, top, right, bottom]);
 
@@ -245,14 +272,14 @@ export function renderGraph(state, labels, options = {}) {
     graphBoard.create("point", [highlight.x, highlight.y], {
       fixed: true,
       size: 6,
-      fillColor: HIGHLIGHT_COLOR,
-      strokeColor: HIGHLIGHT_COLOR,
+      fillColor: answerColor(),
+      strokeColor: answerColor(),
       highlight: false,
       name: `(${formatCoordinate(highlight.x)}, ${formatCoordinate(highlight.y)})`,
       withLabel: true,
       label: {
         fontSize: 14,
-        strokeColor: HIGHLIGHT_COLOR,
+        strokeColor: answerColor(),
         anchorX: onRight ? "right" : "left",
         offset: [onRight ? -10 : 10, 12],
         cssStyle: "font-weight: 700; background: rgba(255, 255, 255, 0.85); padding: 1px 4px; border-radius: 4px;",
@@ -261,8 +288,9 @@ export function renderGraph(state, labels, options = {}) {
   }
 
   if (labels) {
-    graphBoard.create("text", [right, bottom, labels.x], { anchorX: "right", anchorY: "bottom", fixed: true });
-    graphBoard.create("text", [left, top, labels.y], { anchorX: "left", anchorY: "top", fixed: true });
+    const style = { fixed: true, strokeColor: textColor() };
+    graphBoard.create("text", [right, bottom, labels.x], { ...style, anchorX: "right", anchorY: "bottom" });
+    graphBoard.create("text", [left, top, labels.y], { ...style, anchorX: "left", anchorY: "top" });
   }
 }
 
@@ -285,8 +313,8 @@ export function renderNumberLine(state, labels) {
     boundingbox: [left, 1, right, -1],
   });
 
-  numberLineBoard.create("axis", [[0, 0], [1, 0]]);
+  numberLineBoard.create("axis", [[0, 0], [1, 0]], themedAxes().x);
   for (const v of values) {
-    numberLineBoard.create("point", [v, 0], { fixed: true, name: "", size: 2 });
+    numberLineBoard.create("point", [v, 0], { fixed: true, name: "", size: 2, fillColor: pointColor(), strokeColor: pointColor() });
   }
 }

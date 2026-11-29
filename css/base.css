@@ -1,26 +1,59 @@
 /*
-  base.css — page-wide starter styles.
+  base.css — the "graph-paper notebook" look: colors, fonts, page layout, cards, buttons.
 
-  Defines colors as CSS variables, resets a few browser defaults, and sets up
-  the overall page layout (header, centered container, cards, buttons).
-  Styles for specific views (table, formula, interest buttons...) belong in
-  components.css instead.
+  ALL colors are defined once, as CSS variables, in :root below. views/graph.js reads
+  the same variables for the graphs. Styles for specific views (table, step path,
+  worksheet...) belong in components.css.
+
+  Text colors are chosen to meet WCAG AA (4.5:1) on the backgrounds they are used on.
 */
 
 /* ---------- Design tokens (change these to restyle the whole app) ---------- */
 :root {
-  --color-bg: #f6f7fb;
-  --color-surface: #ffffff;
-  --color-text: #1f2430;
-  --color-muted: #5f6b7a;
-  --color-border: #dfe3ea;
-  --color-primary: #3b5bdb;
-  --color-primary-dark: #2f49b0;
+  /* paper */
+  --color-paper: #faf6ec;        /* warm off-white page */
+  --color-surface: #fffefa;      /* cards */
+  --color-grid: rgba(43, 74, 155, 0.09);
+  --color-grid-bold: rgba(43, 74, 155, 0.14);
+  --color-border: #ddd5c2;
+  --color-control-border: #6f7893;
 
-  --radius: 10px;
+  /* writing */
+  --color-text: #1f2a44;
+  --color-muted: #4f5973;
+
+  /* ink blue: the main color */
+  --color-ink: #2b4a9b;
+  --color-ink-dark: #1e3a8a;
+  --color-ink-light: #4c6cc0;    /* table points on graphs */
+  --color-ink-soft: #eaeffb;
+
+  /* pencil orange: highlights and the answer point */
+  --color-orange: #a8480a;
+  --color-orange-soft: #fdeedd;
+
+  /* soft green: correct */
+  --color-green: #1e6a37;
+  --color-green-line: #5b9e6c;
+  --color-green-soft: #e4f3e2;
+
+  /* soft red: try again */
+  --color-red: #a32b33;
+  --color-red-line: #cf747a;
+  --color-red-soft: #fcebea;
+
+  /* sticky notes: hints */
+  --color-sticky: #fff0a3;
+  --color-sticky-edge: #ecd465;
+
+  --color-disabled: #e6e1d3;
+
+  --radius: 8px;
+  --radius-pill: 999px;
   --space: 16px;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --shadow-paper: 0 1px 2px rgba(60, 48, 20, 0.12), 0 6px 16px -8px rgba(60, 48, 20, 0.25);
+  --font: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-hand: "Patrick Hand", "Segoe Print", cursive;
 }
 
 /* ---------- Small reset ---------- */
@@ -30,30 +63,56 @@
   box-sizing: border-box;
 }
 
+/* `hidden` must win over any display: rule below */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
+  min-height: 100vh;
   font-family: var(--font);
   font-size: 16px;
   line-height: 1.5;
   color: var(--color-text);
-  background: var(--color-bg);
+  /* graph paper: small squares, with a slightly darker line every fifth one */
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(var(--color-grid-bold) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid-bold) 1px, transparent 1px),
+    linear-gradient(var(--color-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
 }
 
 h1, h2, h3 {
   margin: 0 0 8px;
+  font-family: var(--font-hand);
+  font-weight: 400; /* Patrick Hand has one weight; don't fake a bold */
   line-height: 1.2;
+  color: var(--color-ink-dark);
 }
+
+h1 { font-size: 2.2rem; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.8rem; }
 
 /* ---------- Header ---------- */
 .site-header {
-  padding: 24px var(--space);
+  padding: 20px var(--space) 0;
   text-align: center;
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+}
+
+.site-header h1 {
+  display: inline-block;
+  margin: 0;
+  padding: 0 8px;
+  /* a pencil underline */
+  background: linear-gradient(transparent 82%, rgba(232, 128, 38, 0.45) 82%, rgba(232, 128, 38, 0.45) 94%, transparent 94%);
 }
 
 .subtitle {
-  margin: 0;
+  margin: 4px 0 0;
   color: var(--color-muted);
 }
 
@@ -67,12 +126,14 @@ h1, h2, h3 {
   gap: var(--space);
 }
 
-/* A "card" is a white box used for every section on the page */
+/* A "card" is a sheet of paper, used for every section on the page */
 .card {
+  min-width: 0;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: var(--space);
+  box-shadow: var(--shadow-paper);
 }
 
 /* Hide cards that a view has not filled yet */
@@ -83,13 +144,13 @@ h1, h2, h3 {
 /* Formula and table side by side on wide screens, stacked on phones */
 .representations {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space);
 }
 
 @media (min-width: 700px) {
   .representations {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 
@@ -108,24 +169,65 @@ h1, h2, h3 {
 .actions {
   display: flex;
   justify-content: center;
+  padding-bottom: 8px;
 }
 
 /* ---------- Buttons ---------- */
 .btn {
   font: inherit;
-  padding: 10px 20px;
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-primary);
+  font-weight: 700;
+  padding: 10px 22px;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
   color: #fff;
+  box-shadow: 0 2px 0 rgba(31, 42, 68, 0.25);
   cursor: pointer;
 }
 
 .btn:hover {
-  background: var(--color-primary-dark);
+  background: var(--color-ink-dark);
+  border-color: var(--color-ink-dark);
 }
 
-.btn:focus-visible {
-  outline: 3px solid var(--color-primary);
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(31, 42, 68, 0.25);
+}
+
+.btn-small {
+  padding: 6px 16px;
+}
+
+.btn-big {
+  padding: 14px 34px;
+  font-size: 1.15rem;
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.btn-secondary:hover {
+  background: var(--color-ink-soft);
+  color: var(--color-ink-dark);
+}
+
+.btn:disabled,
+.btn:disabled:hover {
+  background: var(--color-disabled);
+  border-color: var(--color-disabled);
+  color: var(--color-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* ---------- Keyboard focus: the same clear ring on every control ---------- */
+button:focus-visible,
+input:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--color-orange);
   outline-offset: 2px;
 }

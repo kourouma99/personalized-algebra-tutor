@@ -108,7 +108,7 @@ export function graphReadItem({ concept, params, readX }) {
   const onLine = Math.abs(answer - lo) < 1e-9;
   return numberItem({
     id: "solve-read",
-    prompt: `The purple point on the big graph is your answer. Now use the zoomed-in graph below: about how much is \\(y\\) when \\(x = ${short(readX)}\\)?`,
+    prompt: `The orange point on the big graph is your answer. Now use the zoomed-in graph below: about how much is \\(y\\) when \\(x = ${short(readX)}\\)?`,
     readingGraph: { params }, // the view draws the zoomed-in graph above the answer box
     answer,
     tolerance: half + 1e-9,

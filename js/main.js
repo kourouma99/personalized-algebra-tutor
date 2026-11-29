@@ -128,6 +128,7 @@ function refreshFlow() {
   if (has("graph")) renderGraph(state, labels, { highlight: graphHighlightFor(state.flowRun, state.step) });
   renderFlow(state, {
     onAnswer, onAnswers, onHint, onReveal, onSkip, onNext, onBack,
+    onNewScenario: newScenario, // the button on the "Worksheet complete!" card
     ...(DEV && { onAutoAnswer }), // the view shows Auto-answer buttons only when this exists
   });
 }

@@ -2,11 +2,252 @@
   components.css — styles for the individual views in js/views/.
 
   base.css handles the page layout; this file styles what each view renders
-  INSIDE its container. Use the CSS variables from base.css (var(--color-primary), etc.)
-  so everything stays consistent.
+  INSIDE its container. Colors come from the variables in base.css only.
 */
 
-/* ---------- Table (js/views/table.js) ---------- */
+/* ---------- Setup card: concept + interest pickers ---------- */
+.setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px var(--space);
+  padding: 12px var(--space);
+}
+@media (min-width: 700px) {
+  .setup {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+  #interest-picker {
+    padding-left: var(--space);
+    border-left: 2px dashed var(--color-border);
+  }
+}
+.setup h2 {
+  font-size: 1.25rem;
+  margin-bottom: 6px;
+}
+
+.interest-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.interest-buttons button,
+.custom-interest button {
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 6px 14px;
+  border: 2px solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.interest-buttons button:hover {
+  border-color: var(--color-ink);
+  background: var(--color-ink-soft);
+}
+.interest-buttons button.is-selected {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Typed interest + Go: the same shape as the buttons above */
+.custom-interest {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.custom-interest input {
+  flex: 1;
+  min-width: 0;
+  max-width: 22em;
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 6px 14px;
+  border: 2px solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.custom-interest input::placeholder {
+  color: var(--color-muted);
+}
+.custom-interest button {
+  min-width: 4em;
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: #fff;
+  font-weight: 700;
+}
+.custom-interest button:hover {
+  background: var(--color-ink-dark);
+}
+
+/* ---------- Progress path: six stations on a line (js/core/sequence.js) ---------- */
+#step-sequence {
+  padding: 12px 4px 10px;
+}
+.step-list {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: station;
+}
+.step-list li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  counter-increment: station;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--color-muted);
+}
+/* the station */
+.step-list li::before {
+  content: counter(station);
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--color-control-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  font-weight: 700;
+}
+/* the line back to the previous station */
+.step-list li:not(:first-child)::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  right: 50%;
+  width: 100%;
+  border-top: 3px dashed var(--color-border);
+}
+.step-list li.is-done + li::after {
+  border-top: 3px solid var(--color-green-line);
+}
+.step-list li.is-done {
+  color: var(--color-green);
+}
+.step-list li.is-done::before {
+  content: "✓";
+  border-color: var(--color-green);
+  background: var(--color-green-soft);
+}
+.step-list li.is-skipped {
+  color: var(--color-orange);
+}
+.step-list li.is-skipped::before {
+  content: "↷";
+  border-style: dashed;
+  border-color: var(--color-orange);
+  background: var(--color-orange-soft);
+}
+.step-list li.is-current {
+  color: var(--color-orange);
+  font-weight: 700;
+}
+.step-list li.is-current::before {
+  border: 2px solid var(--color-orange);
+  background: var(--color-orange);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--color-orange-soft);
+}
+.step-link {
+  font: inherit;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+/* the whole station (dot included) is the click target */
+.step-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: var(--radius);
+}
+.step-link:focus-visible {
+  outline: none;
+}
+.step-link:focus-visible::after {
+  outline: 3px solid var(--color-orange);
+}
+.step-list li:has(.step-link):hover::before {
+  box-shadow: 0 0 0 4px var(--color-ink-soft);
+}
+.step-marker {
+  margin-top: -4px;
+  font-size: 0.75rem;
+}
+/* the dot already shows the check mark; the text stays for screen readers */
+.step-list li.is-done .step-marker {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Story (js/views/scenario.js) ---------- */
+#scenario {
+  border-left: 6px solid var(--color-orange);
+}
+#scenario h2 {
+  margin-bottom: 4px;
+  font-size: 1.3rem;
+}
+#scenario p {
+  margin: 0;
+}
+#scenario .scenario-question {
+  margin-top: 8px;
+  font-weight: 700;
+}
+/* In the guided worksheet the story stays pinned at the top while working */
+.container:has(> #flow:not([hidden])) > #scenario {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  max-height: 34vh;
+  overflow-y: auto;
+  padding-block: 10px;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+/* keyboard focus must not end up underneath the pinned story */
+#flow :is(input, button) {
+  scroll-margin-top: calc(34vh + 24px);
+  scroll-margin-bottom: 24px;
+}
+
+/* ---------- Formula and table (js/views/formula.js, table.js) ---------- */
+#formula p {
+  margin: 4px 0;
+}
+#formula .katex,
+.flow-intro-math .katex {
+  color: var(--color-ink-dark);
+}
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 2px;
+}
 #table table {
   border-collapse: collapse;
   width: 100%;
@@ -16,66 +257,41 @@
 #table td {
   padding: 6px 12px;
   text-align: center;
-  border-bottom: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
+}
+#table th {
+  background: var(--color-ink-soft);
 }
 #table tbody tr:nth-child(even) {
-  background: #f3f4f6; /* zebra stripes guide the eye across each row */
+  background: var(--color-paper); /* zebra stripes guide the eye across each row */
 }
 #table tbody tr:hover {
-  background: #e0e7ff; /* highlight the row under the mouse */
+  background: var(--color-sticky); /* highlight the row under the mouse */
 }
 
-
-
-
-
-
-
-.interest-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.interest-buttons button {
-  padding: 8px 14px;
-  border: 1px solid #d1d5db;
-  border-radius: 999px;
-  background: white;
-  cursor: pointer;
-}
-.interest-buttons button.is-selected {
-  background: #3b5bdb;
-  color: white;
-  border-color: #3b5bdb;
+/* Guided flow hides the full table: let the formula use the whole row */
+.representations:has(> #table[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-
-
-
-
-
-.step-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  list-style: none;
-  padding: 0;
-  counter-reset: step;
+/* ---------- Graphs (drawn by js/views/graph.js) ---------- */
+.jxgbox {
+  border-color: var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
 }
-.step-list li {
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: #e5e7eb;
-  color: #4b5563;
-  font-size: 0.9rem;
+/* JSXGraph's hover box sets a pale grey inline, which is too faint to read */
+.JXGinfobox {
+  color: var(--color-text) !important;
 }
-.step-list li.is-current {
-  background: #3b5bdb;
-  color: white;
-  font-weight: 600;
+#graph .btn {
+  margin-top: 12px;
 }
 
 /* ---------- Guided flow (js/views/flowView.js) ---------- */
+.flow h2 {
+  font-size: 1.7rem;
+}
 .flow-instructions {
   margin: 0 0 12px;
   color: var(--color-muted);
@@ -86,11 +302,11 @@
 .flow-item {
   margin: 0 0 16px;
   padding-top: 12px;
-  border-top: 1px solid var(--color-border);
+  border-top: 2px dashed var(--color-border);
 }
 .flow-prompt {
-  margin: 0 0 8px;
-  font-weight: 600;
+  margin: 0 0 10px;
+  font-weight: 700;
 }
 .flow-row {
   display: flex;
@@ -101,89 +317,205 @@
 .flow-equation {
   font-size: 1.1rem;
 }
+.flow-equation .flow-input {
+  width: 4.5em;
+}
 .flow-input {
   font: inherit;
   width: 7em;
-  padding: 6px 8px;
-  border: 1px solid #c4cad4;
-  border-radius: 6px;
-}
-.flow-input:focus-visible {
-  outline: 3px solid var(--color-primary);
-  outline-offset: 1px;
-}
-.flow-input:disabled {
-  background: #f3f4f6;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 2px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: #fff;
   color: var(--color-text);
 }
+.flow-input:disabled {
+  border-color: var(--color-border);
+  background: var(--color-paper);
+}
 .flow-input.is-wrong {
-  border-color: #c92a2a;
+  border-color: var(--color-red);
+  background: var(--color-red-soft);
 }
 .flow-choices {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
 }
 .flow-choice {
   font: inherit;
+  max-width: 100%;
   text-align: left;
-  padding: 8px 14px;
-  border: 1px solid #d1d5db;
-  border-radius: var(--radius);
-  background: white;
+  padding: 8px 16px;
+  border: 2px solid var(--color-control-border);
+  border-radius: 20px;
+  background: var(--color-surface);
   color: var(--color-text);
   cursor: pointer;
 }
 .flow-choice:hover:not(:disabled) {
-  border-color: var(--color-primary);
+  border-color: var(--color-ink);
+  background: var(--color-ink-soft);
 }
 .flow-choice:disabled {
   cursor: default;
-}
-.flow-choice.is-wrong {
-  border-color: #c92a2a;
-  background: #fff5f5;
-  text-decoration: line-through;
   color: var(--color-muted);
 }
-.flow-choice.is-correct {
-  border-color: #2b8a3e;
-  background: #ebfbee;
-  font-weight: 600;
+.flow-choice.is-wrong {
+  border-color: var(--color-red-line);
+  background: var(--color-red-soft);
+  text-decoration: line-through;
 }
+.flow-choice.is-correct {
+  border-color: var(--color-green);
+  background: var(--color-green-soft);
+  color: var(--color-text);
+  font-weight: 700;
+}
+
 .flow-table {
   border-collapse: collapse;
-  margin-bottom: 8px;
+  max-width: 100%;
+  margin-bottom: 10px;
+  background: #fff;
 }
 .flow-table th,
 .flow-table td {
-  padding: 6px 12px;
+  padding: 6px 16px;
   text-align: center;
-  border-bottom: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
+}
+.flow-table th {
+  background: var(--color-ink-soft);
+}
+.nowrap {
+  white-space: nowrap;
 }
 .flow-table td.is-correct {
-  color: #2b8a3e;
-  font-weight: 600;
+  background: var(--color-green-soft);
+  color: var(--color-green);
+  font-weight: 700;
 }
 .flow-table td.is-revealed {
-  color: #b35c00;
-  font-weight: 600;
+  background: var(--color-orange-soft);
+  color: var(--color-orange);
+  font-weight: 700;
 }
+.flow-table td.is-autofilled {
+  background: var(--color-green-soft);
+  color: var(--color-green);
+  font-style: italic;
+}
+.flow-table td.is-unknown {
+  color: var(--color-muted);
+}
+
+/* ---------- Feedback ---------- */
 .flow-feedback {
-  margin: 8px 0 0;
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
   min-height: 1.5em;
+  margin: 8px 0 0;
+}
+.flow-feedback:is(.is-correct, .is-wrong, .is-invalid, .is-revealed) {
+  margin-bottom: 4px;
+  padding: 5px 12px;
+  border-radius: var(--radius);
 }
 .flow-feedback.is-correct {
-  color: #2b8a3e;
-  font-weight: 600;
+  background: var(--color-green-soft);
+  color: var(--color-green);
+  font-weight: 700;
+}
+.flow-feedback.is-correct::before {
+  content: "✓";
+  display: inline-block;
+  margin-right: 8px;
 }
 .flow-feedback.is-wrong,
 .flow-feedback.is-invalid {
-  color: #c92a2a;
+  background: var(--color-red-soft);
+  color: var(--color-red);
 }
 .flow-feedback.is-revealed {
-  color: #b35c00;
+  background: var(--color-orange-soft);
+  color: var(--color-orange);
+}
+
+/* ---------- Celebration: check-mark pop and a short confetti burst ---------- */
+.confetti {
+  display: none; /* no animation unless the student allows motion (below) */
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flow-feedback.is-fresh::before {
+    animation: check-pop 0.5s ease-out;
+  }
+  .confetti {
+    display: block;
+    position: absolute;
+    top: 50%;
+    left: 18px;
+    pointer-events: none;
+  }
+  .confetti i {
+    position: absolute;
+    width: 7px;
+    height: 11px;
+    border-radius: 2px;
+    background: var(--color-ink-light);
+    opacity: 0;
+    animation: confetti-burst 0.8s ease-out forwards;
+  }
+  .confetti i:nth-child(4n + 1) { background: #e8802a; }
+  .confetti i:nth-child(4n + 2) { background: var(--color-green-line); }
+  .confetti i:nth-child(4n + 3) { background: var(--color-sticky-edge); }
+}
+@keyframes check-pop {
+  0% { transform: scale(0.2); }
+  60% { transform: scale(1.8); }
+  100% { transform: scale(1); }
+}
+@keyframes confetti-burst {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--turn)); opacity: 0; }
+}
+
+/* ---------- Hints (sticky notes), skip, navigation ---------- */
+.flow-help {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.flow-hint {
+  max-width: min(100%, 34em);
+  margin: 6px 0 4px;
+  padding: 12px 16px;
+  background: var(--color-sticky);
+  border-bottom: 3px solid var(--color-sticky-edge);
+  border-radius: 2px 2px 14px 2px;
+  box-shadow: 0 6px 10px -6px rgba(60, 48, 20, 0.45);
+  transform: rotate(-0.5deg);
+}
+.flow-hint:nth-of-type(even) {
+  transform: rotate(0.5deg);
+}
+.btn-link {
+  font: inherit;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.btn-link:hover {
+  color: var(--color-ink-dark);
 }
 .flow-nav {
   display: flex;
@@ -192,65 +524,8 @@
   justify-content: space-between;
   gap: 8px;
   margin-top: 8px;
-}
-.flow-done {
-  margin: 0;
-  font-weight: 600;
-  color: #2b8a3e;
-}
-.btn-small {
-  padding: 6px 14px;
-}
-.btn-secondary {
-  background: white;
-  color: var(--color-primary);
-  border: 1px solid var(--color-primary);
-}
-.btn-secondary:hover {
-  background: #eef2ff;
-}
-.btn:disabled,
-.btn:disabled:hover {
-  background: #c4cad4;
-  border-color: #c4cad4;
-  color: white;
-  cursor: not-allowed;
-}
-
-/* Guided flow hides the full table: let the formula use the whole row */
-.representations:has(> #table[hidden]) {
-  grid-template-columns: 1fr;
-}
-
-/* ---------- Hints, skip, and step-bar markers ---------- */
-.flow-help {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-.flow-hint {
-  margin: 0;
-  padding: 6px 10px;
-  border-left: 3px solid var(--color-primary);
-  background: #eef2ff;
-  border-radius: 0 6px 6px 0;
-}
-.btn-link {
-  font: inherit;
-  padding: 2px 0;
-  border: none;
-  background: none;
-  color: var(--color-primary);
-  text-decoration: underline;
-  cursor: pointer;
-}
-.btn-link:hover {
-  color: var(--color-primary-dark);
-}
-.flow-table td.is-autofilled {
-  color: #2b8a3e;
-  font-style: italic;
+  padding-top: 12px;
+  border-top: 2px dashed var(--color-border);
 }
 .flow-nav-right {
   display: flex;
@@ -260,36 +535,53 @@
 }
 .flow-skipped-tag {
   margin-left: 8px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #fff4e6;
-  color: #b35c00;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-orange-soft);
+  color: var(--color-orange);
+  font-family: var(--font);
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 700;
   vertical-align: middle;
 }
+.flow-done {
+  margin: 12px 0 0;
+  font-weight: 700;
+  color: var(--color-green);
+}
 .flow-done.has-skipped {
-  color: #b35c00;
+  color: var(--color-orange);
 }
-.step-link {
-  font: inherit;
+
+/* ---------- "Worksheet complete!" card ---------- */
+.flow-complete {
+  margin-top: var(--space);
+  padding: 20px var(--space);
+  border: 3px dashed var(--color-green-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  text-align: center;
+}
+.flow-complete .flow-done {
+  margin: 0 0 12px;
+}
+.flow-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 16px;
   padding: 0;
-  border: none;
-  background: none;
-  color: inherit;
-  text-decoration: underline;
-  cursor: pointer;
+  list-style: none;
 }
-.step-list li.is-done:not(.is-current) {
-  background: #ebfbee;
-  color: #2b8a3e;
+.flow-stats li {
+  padding: 4px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-sticky);
 }
-.step-list li.is-skipped:not(.is-current) {
-  background: #fff4e6;
-  color: #b35c00;
-}
-.step-list li.is-skipped .step-marker {
-  font-size: 0.8rem;
+/* the card has its own big button */
+.container:has(.flow-complete) > .actions {
+  display: none;
 }
 
 /* ---------- "Which graph matches?" (small graphs, drawn by graph.js) ---------- */
@@ -302,39 +594,37 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 6px;
+  gap: 8px;
   padding: 8px;
-  border: 1px solid #d1d5db;
+  border: 2px solid var(--color-border);
   border-radius: var(--radius);
-  background: white;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-paper);
   cursor: pointer;
 }
 .flow-graph-option:hover:not(.is-wrong):not(.is-correct) {
-  border-color: var(--color-primary);
+  border-color: var(--color-ink);
 }
 .flow-graph-option .flow-choice {
   text-align: center;
 }
 .flow-graph-option.is-wrong {
-  border-color: #c92a2a;
-  background: #fff5f5;
+  border-color: var(--color-red-line);
+  background: var(--color-red-soft);
   cursor: default;
-  opacity: 0.6;
+}
+.flow-graph-option.is-wrong .flow-mini-graph {
+  opacity: 0.5;
 }
 .flow-graph-option.is-correct {
-  border-color: #2b8a3e;
-  background: #ebfbee;
+  border-color: var(--color-green);
+  background: var(--color-green-soft);
   cursor: default;
 }
 /* JSXGraph needs a real height, like .graph-surface in base.css */
 .flow-mini-graph {
   width: 100%;
   height: 160px;
-}
-@media (max-width: 480px) {
-  .flow-mini-graph {
-    height: 130px;
-  }
 }
 
 /* Read-only "Your table" in Solve and Explain */
@@ -343,10 +633,7 @@
 }
 .flow-reference-title {
   margin: 0 0 4px;
-  font-weight: 600;
-  color: var(--color-muted);
-}
-.flow-table td.is-unknown {
+  font-weight: 700;
   color: var(--color-muted);
 }
 
@@ -356,10 +643,10 @@
   font-size: 0.85rem;
   margin-top: 6px;
   padding: 2px 10px;
-  border: 1px dashed #b35c00;
+  border: 1px dashed var(--color-orange);
   border-radius: 6px;
-  background: #fff4e6;
-  color: #b35c00;
+  background: var(--color-orange-soft);
+  color: var(--color-orange);
   cursor: pointer;
 }
 
@@ -370,5 +657,23 @@
   height: 300px;
   margin: 4px 0 10px;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius);
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 480px) {
+  :root {
+    --space: 12px;
+  }
+  h1 { font-size: 1.8rem; }
+  .step-list li { font-size: 0.68rem; }
+  .step-marker { font-size: 0.65rem; }
+  .flow-graph-choices { grid-template-columns: minmax(0, 1fr); }
+  .flow-mini-graph { height: 180px; }
+  .graph-surface { height: 300px; }
+  .flow-nav { gap: 6px; }
+  .flow-nav .btn { padding: 8px 14px; font-size: 0.95rem; }
+  .flow-nav-right { gap: 6px; }
+  .flow-table th,
+  .flow-table td { padding: 6px 10px; }
 }

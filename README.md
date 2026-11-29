@@ -40,7 +40,7 @@ personalized-algebra-tutor/
 ├── server/
 │   └── server.js                # serves the page; placeholder AI route (POST /api/scenario)
 ├── css/
-│   ├── base.css                 # colors, layout, cards, buttons
+│   ├── base.css                 # color variables, fonts, graph-paper page, cards, buttons
 │   └── components.css           # styles for each view
 └── js/
     ├── main.js                  # entry point: wires state, concepts, flows, and views together
@@ -69,6 +69,7 @@ personalized-algebra-tutor/
     │   ├── formula.js
     │   ├── table.js
     │   ├── flowView.js          # draws the current worksheet step
+    │   ├── feedbackText.js      # pools of feedback lines, picked at random
     │   ├── graph.js             # graphs, small graphs, number lines; the only file that uses JSXGraph
     │   └── mathRender.js        # the only file that uses KaTeX
     └── data/
