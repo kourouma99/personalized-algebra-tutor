@@ -223,7 +223,7 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  max-height: 34vh;
+  max-height: 36vh;
   overflow-y: auto;
   padding-block: 10px;
   font-size: 0.95rem;
@@ -231,7 +231,7 @@
 }
 /* keyboard focus must not end up underneath the pinned story */
 #flow :is(input, button) {
-  scroll-margin-top: calc(34vh + 24px);
+  scroll-margin-top: calc(36vh + 24px);
   scroll-margin-bottom: 24px;
 }
 
@@ -283,6 +283,19 @@
 /* JSXGraph's hover box sets a pale grey inline, which is too faint to read */
 .JXGinfobox {
   color: var(--color-text) !important;
+}
+.axis-name {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+.axis-name-y {
+  margin-bottom: 4px;
+}
+.axis-name-x {
+  margin-top: 4px;
+  text-align: right;
 }
 #graph .btn {
   margin-top: 12px;
@@ -666,8 +679,11 @@
     --space: 12px;
   }
   h1 { font-size: 1.8rem; }
-  .step-list li { font-size: 0.68rem; }
-  .step-marker { font-size: 0.65rem; }
+  /* six station names must fit side by side, so they follow the screen width */
+  .step-list li { font-size: min(0.68rem, 3.15vw); }
+  .step-list li .step-marker { font-size: 0.9em; }
+  .custom-interest input::placeholder { font-size: 0.8rem; }
+  .interest-buttons button { padding-inline: 11px; } /* three concepts on one line */
   .flow-graph-choices { grid-template-columns: minmax(0, 1fr); }
   .flow-mini-graph { height: 180px; }
   .graph-surface { height: 300px; }

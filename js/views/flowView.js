@@ -26,6 +26,19 @@ import { renderMath, renderTextWithMath } from "./mathRender.js";
 import { renderMiniGraphs, renderReadingGraph, clearMiniGraphs } from "./graph.js";
 import { LINES, lineFor } from "./feedbackText.js";
 
+// For views/focus.js: `key` names a control across redraws
+function keyed(node, key) {
+  node.dataset.focusKey = key;
+  return node;
+}
+
+// For views/focus.js: marks one question (or table) and whether it is finished
+function unit(node, id, done) {
+  node.dataset.unit = id;
+  if (done) node.dataset.done = "true";
+  return node;
+}
+
 // Small graphs to draw once the step is on the page (JSXGraph needs the elements to exist)
 let pendingGraphs = [];
 let pendingReadingGraphs = []; // zoomed-in graphs of graph-reading questions
@@ -116,9 +129,9 @@ function helpNode(item, progress, run, handlers) {
 
   const available = Math.min(item.hints?.length ?? 0, HINTS_BEFORE_ANSWER);
   if (progress.hints.length < available) {
-    wrap.appendChild(button("Need a hint?", "btn-link", () => handlers.onHint(item.id)));
+    wrap.appendChild(keyed(button("Need a hint?", "btn-link", () => handlers.onHint(item.id)), `help:${item.group ?? item.id}`));
   } else if (canRevealAnswer(run, item.id, item)) {
-    wrap.appendChild(button("Show answer", "btn-link", () => handlers.onReveal(item.id)));
+    wrap.appendChild(keyed(button("Show answer", "btn-link", () => handlers.onReveal(item.id)), `help:${item.group ?? item.id}`));
   }
   return wrap;
 }
@@ -129,7 +142,7 @@ function devButton(itemIds, run, handlers) {
   if (itemIds.every((id) => getProgress(run, id).done)) return null;
   const b = button("Auto-answer", "btn-dev", () => handlers.onAutoAnswer(itemIds));
   b.title = "Dev mode: submit the correct answer";
-  return b;
+  return keyed(b, `dev:${itemIds.join()}`);
 }
 
 // Appends the dev button (if any) to a form or item wrapper
@@ -149,10 +162,10 @@ function numberInput(label, value) {
   return input;
 }
 
-function checkButton(disabled) {
+function checkButton(id, disabled) {
   const b = button("Check", "btn btn-small", null, "submit");
   b.disabled = disabled;
-  return b;
+  return keyed(b, `check:${id}`);
 }
 
 // "(x)" after a column name, kept together so it never breaks across two lines
@@ -166,7 +179,7 @@ function bracketed(symbol) {
 
 // Choice where every option is a small graph (option.graph = params for that line)
 function renderGraphChoice(item, progress, run, handlers, step) {
-  const wrap = el("div", "flow-item");
+  const wrap = unit(el("div", "flow-item"), item.id, progress.done);
   wrap.appendChild(mathText("p", "flow-prompt", item.prompt));
 
   const grid = el("div", "flow-graph-choices");
@@ -183,7 +196,7 @@ function renderGraphChoice(item, progress, run, handlers, step) {
     surface.setAttribute("aria-hidden", "true"); // the button below names the option
     ids.push(surface.id);
 
-    const pickButton = button(option.text, "flow-choice");
+    const pickButton = keyed(button(option.text, "flow-choice"), `choice:${item.id}:${option.key}`);
     pickButton.disabled = disabled;
     // Clicking the graph or its button picks it (the button's click bubbles up here)
     card.addEventListener("click", () => {
@@ -202,13 +215,14 @@ function renderGraphChoice(item, progress, run, handlers, step) {
 
 function renderChoice(item, progress, run, handlers, step) {
   if (item.display === "graphs") return renderGraphChoice(item, progress, run, handlers, step);
-  const wrap = el("div", "flow-item");
+  const wrap = unit(el("div", "flow-item"), item.id, progress.done);
   wrap.appendChild(mathText("p", "flow-prompt", item.prompt));
 
   const choices = el("div", "flow-choices");
   for (const option of item.options) {
     const b = button("", "flow-choice", () => handlers.onAnswer(item.id, option.key));
     renderTextWithMath(b, option.text);
+    keyed(b, `choice:${item.id}:${option.key}`);
     const pickedWrong = progress.wrongKeys.includes(option.key);
     if (pickedWrong) b.classList.add("is-wrong");
     if (progress.done && item.check(option.key)) b.classList.add("is-correct");
@@ -221,14 +235,14 @@ function renderChoice(item, progress, run, handlers, step) {
 }
 
 function renderNumber(item, progress, run, handlers, step) {
-  const form = el("form", "flow-item");
+  const form = unit(el("form", "flow-item"), item.id, progress.done);
   const row = el("div", "flow-row");
-  const input = numberInput("Your answer", progress.lastAnswer);
+  const input = keyed(numberInput("Your answer", progress.lastAnswer), `input:${item.id}`);
   // Still open after a correct answer (try another form); locked only after "Show answer"
   const locked = progress.done && !canAnswerAgain(item, progress);
   input.disabled = locked;
   if (progress.done) input.dataset.done = "true"; // so the cursor goes to the next open box
-  row.append(input, checkButton(locked));
+  row.append(input, checkButton(item.id, locked));
 
   form.addEventListener("submit", (event) => {
     event.preventDefault(); // stops the page from reloading
@@ -250,7 +264,7 @@ function renderNumber(item, progress, run, handlers, step) {
 
 // "y = [ ]x + [ ]": one input after each part (item.parts), then item.after if given
 function renderPair(item, progress, run, handlers, step) {
-  const form = el("form", "flow-item");
+  const form = unit(el("form", "flow-item"), item.id, progress.done);
   const row = el("div", "flow-row flow-equation");
   const last = Array.isArray(progress.lastAnswer) ? progress.lastAnswer : [];
   const locked = progress.done && !canAnswerAgain(item, progress);
@@ -258,6 +272,7 @@ function renderPair(item, progress, run, handlers, step) {
     const label = el("span");
     renderMath(label, part);
     const input = numberInput(i === 0 ? "Number in front of x" : "Number added", last[i] ?? "");
+    keyed(input, `input:${item.id}:${i}`);
     input.disabled = locked;
     if (progress.done) input.dataset.done = "true";
     row.append(label, input);
@@ -269,7 +284,7 @@ function renderPair(item, progress, run, handlers, step) {
     renderMath(tail, item.after);
     row.appendChild(tail);
   }
-  row.appendChild(checkButton(locked));
+  row.appendChild(checkButton(item.id, locked));
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -307,7 +322,8 @@ function tableFeedback(items, run, groupId, wrongXs) {
 // A table where some y cells are inputs. One Check button checks every filled cell.
 // Hints are for ONE cell at a time: the first unfinished cell the student got wrong.
 function renderTable(table, items, run, groupId, handlers) {
-  const form = el("form", "flow-item");
+  const allFinished = items.every((it) => getProgress(run, it.id).done);
+  const form = unit(el("form", "flow-item"), groupId, allFinished);
   form.appendChild(mathText("p", "flow-prompt", table.prompt));
 
   const tableEl = el("table", "flow-table");
@@ -344,7 +360,7 @@ function renderTable(table, items, run, groupId, handlers) {
       else yCell.textContent = progress.lastAnswer;
       yCell.classList.add(progress.revealed ? "is-revealed" : progress.autoFilled ? "is-autofilled" : "is-correct");
     } else {
-      const input = numberInput(`y when x = ${item.x}`, progress.lastAnswer);
+      const input = keyed(numberInput(`y when x = ${item.x}`, progress.lastAnswer), `input:${item.id}`);
       const kind = progress.feedback?.kind;
       if (kind === "wrong" || kind === "invalid") {
         input.classList.add("is-wrong");
@@ -367,7 +383,7 @@ function renderTable(table, items, run, groupId, handlers) {
   });
 
   const allDone = inputs.length === 0;
-  form.append(tableEl, checkButton(allDone));
+  form.append(tableEl, checkButton(groupId, allDone));
 
   // One message for the whole table ("Nice, you've got the pattern!" after auto-fill)
   form.appendChild(tableFeedback(items, run, groupId, wrongXs));
@@ -434,7 +450,7 @@ function completeCard(run, message, handlers) {
     el("h3", "", "Worksheet complete!"),
     message,
     stats,
-    button("New scenario", "btn btn-big", handlers.onNewScenario)
+    keyed(button("New scenario", "btn btn-big", handlers.onNewScenario), "complete-new")
   );
   return card;
 }
@@ -448,6 +464,7 @@ export function renderFlow(state, handlers) {
   pendingGraphs = [];
   pendingReadingGraphs = [];
   container.textContent = "";
+  container.dataset.step = String(state.step);
 
   const run = state.flowRun;
   const step = run?.steps[state.step];
@@ -493,14 +510,14 @@ export function renderFlow(state, handlers) {
   const isLast = state.step === run.steps.length - 1;
   const nav = el("div", "flow-nav");
 
-  const back = button("Back", "btn btn-secondary", handlers.onBack);
+  const back = keyed(button("Back", "btn btn-secondary", handlers.onBack), "nav:back");
   back.disabled = state.step === 0;
   nav.appendChild(back);
 
   const right = el("div", "flow-nav-right");
-  if (!movable) right.appendChild(button("Skip for now", "btn btn-secondary", handlers.onSkip));
+  if (!movable) right.appendChild(keyed(button("Skip for now", "btn btn-secondary", handlers.onSkip), "nav:skip"));
   if (!isLast) {
-    const next = button("Next", "btn", handlers.onNext);
+    const next = keyed(button("Next", "btn", handlers.onNext), "nav:next");
     next.disabled = !movable;
     if (!movable) next.title = "Finish this step, or skip it for now";
     right.appendChild(next);
@@ -523,9 +540,4 @@ export function renderFlow(state, handlers) {
   pendingGraphs = [];
   pendingReadingGraphs = [];
 
-  // Put the cursor in the first empty box, unless the student is typing somewhere else
-  const active = document.activeElement;
-  if (!active || active === document.body || container.contains(active) || !active.isConnected) {
-    container.querySelector("input:not([disabled]):not([data-done])")?.focus({ preventScroll: true });
-  }
 }

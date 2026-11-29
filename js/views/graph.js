@@ -69,7 +69,7 @@ function themeColor(name, fallback) {
   return style?.getPropertyValue(name).trim() || fallback;
 }
 const textColor = () => themeColor("--color-text", "#1f2a44");
-const mutedColor = () => themeColor("--color-muted", "#4f5973");
+const mutedColor = () => themeColor("--color-muted", "#333c57");
 const inkColor = () => themeColor("--color-ink", "#2b4a9b");
 const pointColor = () => themeColor("--color-ink-light", "#4c6cc0");
 const hoverColor = () => themeColor("--color-ink-dark", "#1e3a8a");
@@ -182,8 +182,8 @@ function roomForYLabels([left, top, right, bottom], widthPx) {
   return [Math.min(left, leftForLabels), top, right, bottom];
 }
 
-// The small graphs start at x = 0, so the margin made for the y-axis numbers needs no
-// x numbers of its own (a "−0.5" there would be cut off at the edge)
+// Our graphs start at x = 0, so the margin left of the y-axis needs no x numbers of
+// its own (on a narrow screen a "−0.5" there is cut off at the edge)
 const noNegativeLabels = {
   ticks: {
     generateLabelText(tick, zero, value) {
@@ -249,13 +249,41 @@ export function renderReadingGraph(elementId, concept, params) {
   }
   const board = JXG.JSXGraph.initBoard(elementId, {
     ...boardOptionsFor(false),
-    boundingbox: view.box,
-    defaultAxes: themedAxes({ x: gridTicks(view.xStep), y: gridTicks(view.yStep) }),
+    boundingbox: fitNarrow(view.box, element.clientWidth),
+    defaultAxes: fitAxes({ x: gridTicks(view.xStep), y: gridTicks(view.yStep) }, element.clientWidth),
   });
   const curve = sampleCurve(concept, params, 200);
   board.create("curve", [curve.xs, curve.ys], { ...curveStyle(), highlight: false });
   miniBoards.push(board);
   return view;
+}
+
+/*
+  The axis names are plain page text above (y) and below (x) the big graph, so they
+  can never cover the axis numbers, however narrow the screen is.
+*/
+function showAxisName(surface, axis, name) {
+  const className = `axis-name axis-name-${axis}`;
+  let node = surface.parentNode.querySelector(`.axis-name-${axis}`);
+  if (!node) {
+    node = document.createElement("p");
+    node.className = className;
+    if (axis === "y") surface.before(node);
+    else surface.after(node);
+  }
+  node.textContent = name ? (axis === "y" ? `↑ ${name}` : `${name} →`) : "";
+  node.hidden = !name;
+}
+
+// Below this width (phones) a graph's left margin may be too small for its numbers
+const NARROW_PX = 500;
+const fitNarrow = (box, widthPx) => (widthPx < NARROW_PX ? roomForYLabels(box, widthPx) : box);
+
+// Axis settings for a big or zoomed graph. On phones, a graph that can't be dragged
+// also leaves out the negative x numbers.
+function fitAxes({ x, y } = {}, widthPx, interactive = false) {
+  const hide = widthPx < NARROW_PX && !interactive;
+  return themedAxes({ x: hide ? { ticks: { ...x?.ticks, ...noNegativeLabels.ticks } } : x, y });
 }
 
 /*
@@ -276,13 +304,21 @@ export function renderGraph(state, labels, options = {}) {
   const { highlight = null } = options;
   const points = makePoints(state.concept, state.params);
   const view = highlight ? readingView(state.concept, state.params, highlight) : null;
-  const [left, top, right, bottom] = view ? view.box : boundingBox(points.map((p) => p.x), points.map((p) => p.y));
+  const fitted = view ? view.box : boundingBox(points.map((p) => p.x), points.map((p) => p.y));
+  // before measuring: the names take some of the card's space
+  showAxisName(surface, "y", labels?.y);
+  showAxisName(surface, "x", labels?.x);
+  const [left, top, right, bottom] = fitNarrow(fitted, surface.clientWidth);
 
   if (graphBoard) JXG.JSXGraph.freeBoard(graphBoard); // clear the old graph
   graphBoard = JXG.JSXGraph.initBoard("graph-surface", {
     ...boardOptionsFor(state.graphInteractive),
     boundingbox: [left, top, right, bottom],
-    defaultAxes: themedAxes(view ? { x: gridTicks(view.xStep), y: gridTicks(view.yStep) } : {}),
+    defaultAxes: fitAxes(
+      view ? { x: gridTicks(view.xStep), y: gridTicks(view.yStep) } : {},
+      surface.clientWidth,
+      state.graphInteractive
+    ),
   });
 
   // Smooth line: sample many x values between the table points. Still computed by
@@ -312,12 +348,6 @@ export function renderGraph(state, labels, options = {}) {
         cssStyle: "font-weight: 700; background: rgba(255, 255, 255, 0.85); padding: 1px 4px; border-radius: 4px;",
       },
     });
-  }
-
-  if (labels) {
-    const style = { fixed: true, strokeColor: textColor() };
-    graphBoard.create("text", [right, bottom, labels.x], { ...style, anchorX: "right", anchorY: "bottom" });
-    graphBoard.create("text", [left, top, labels.y], { ...style, anchorX: "left", anchorY: "top" });
   }
 }
 

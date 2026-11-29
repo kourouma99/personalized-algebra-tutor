@@ -45,6 +45,7 @@ export function renderSequence(state, nav) {
     if (clickable) {
       label.type = "button";
       label.className = "step-link";
+      label.dataset.focusKey = `step:${i}`; // see views/focus.js
       label.addEventListener("click", () => nav.onSelect(i));
     }
     item.appendChild(label);

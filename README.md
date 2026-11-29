@@ -69,6 +69,7 @@ personalized-algebra-tutor/
     │   ├── formula.js
     │   ├── table.js
     │   ├── flowView.js          # draws the current worksheet step
+    │   ├── focus.js             # keeps keyboard focus in place when the page redraws
     │   ├── feedbackText.js      # pools of feedback lines, picked at random
     │   ├── graph.js             # graphs, small graphs, number lines; the only file that uses JSXGraph
     │   └── mathRender.js        # the only file that uses KaTeX

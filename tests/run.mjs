@@ -32,6 +32,7 @@ const jobs = real
       ...repeat(PAGE_RUNS, ["page/linear.page.mjs"]),
       ...repeat(PAGE_RUNS, ["page/exponential.page.mjs"]),
       ...repeat(PAGE_RUNS, ["page/quadratic.page.mjs"]),
+      ["page/focus.page.mjs"],
       ["page/devMode.page.mjs", "on"],
       ["page/devMode.page.mjs", "off"],
     ];

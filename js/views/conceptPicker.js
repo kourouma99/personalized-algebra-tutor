@@ -14,6 +14,7 @@ export function renderConceptPicker(concepts, selectedId, onChoose) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = concept.name;
+    button.dataset.focusKey = `concept:${concept.id}`; // see views/focus.js
 
     const isSelected = concept.id === selectedId;
     if (isSelected) button.classList.add("is-selected");

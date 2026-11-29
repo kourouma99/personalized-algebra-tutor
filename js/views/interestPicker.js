@@ -27,6 +27,7 @@ export function renderInterestPicker(interests, selectedId, onChoose, onCustom) 
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = `${interest.emoji} ${interest.label}`;
+    button.dataset.focusKey = `interest:${interest.id}`; // see views/focus.js
 
     const isSelected = interest.id === selectedId;
     if (isSelected) button.classList.add("is-selected");
@@ -48,6 +49,7 @@ export function renderInterestPicker(interests, selectedId, onChoose, onCustom) 
   input.type = "text";
   input.placeholder = "Or type your own interest (e.g. cooking)";
   input.maxLength = 40;
+  input.dataset.focusKey = "interest-input";
 
   input.setAttribute("aria-label", "Your own interest"); // Invisible on screen
 
@@ -59,6 +61,7 @@ export function renderInterestPicker(interests, selectedId, onChoose, onCustom) 
   const go = document.createElement("button");
   go.type = "submit";
   go.textContent = "Go";
+  go.dataset.focusKey = "interest-go";
 
   form.append(input, go);
   form.addEventListener("submit", (event) => {

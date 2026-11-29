@@ -27,6 +27,7 @@ import { initGraphing, renderGraph, renderNumberLine, clearMiniGraphs } from "./
 
 import { renderConceptPicker } from "./views/conceptPicker.js";
 import { renderFlow } from "./views/flowView.js";
+import { rememberFocus, restoreFocus } from "./views/focus.js";
 import { getConcept, listConcepts } from "./core/conceptRegistry.js";
 
 
@@ -74,6 +75,7 @@ function setVisible(id, visible) {
 
 // The heart of "linked updates": every view re-renders from the same state
 function refreshAll() {
+  const focus = rememberFocus(); // the redraw replaces buttons and boxes
   renderConceptPicker(listConcepts(), state.concept?.id, onConceptChosen);
   renderInterestPicker(interests, state.interest, onInterestChosen, onCustomInterest);
   const run = state.flowRun;
@@ -90,6 +92,7 @@ function refreshAll() {
 
   if (state.flowRun) refreshFlow();
   else refreshAllAtOnce();
+  restoreFocus(focus);
 }
 
 // Concepts without a flow (exponential, quadratic): everything at once, as before
