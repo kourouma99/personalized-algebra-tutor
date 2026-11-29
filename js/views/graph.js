@@ -169,6 +169,30 @@ export function clearMiniGraphs() {
 }
 
 /*
+  The y-axis numbers sit LEFT of the axis. On a narrow graph the usual margin is only
+  a few pixels, which cut off the minus sign ("−100" read as "100"). This widens the
+  left side of the box until the longest number fits. Sizes are in screen pixels.
+*/
+function roomForYLabels([left, top, right, bottom], widthPx) {
+  const chars = Math.max(...[top, bottom].map((v) => String(Math.trunc(v)).length));
+  const needed = 14 + 8 * chars; // gap to the axis + about 8px per character
+  if (!(widthPx > 2 * needed)) return [left, top, right, bottom]; // no layout (tests)
+  // the axis is at x = 0, so it is `needed` pixels from the edge when left is this
+  const leftForLabels = (-needed * right) / (widthPx - needed);
+  return [Math.min(left, leftForLabels), top, right, bottom];
+}
+
+// The small graphs start at x = 0, so the margin made for the y-axis numbers needs no
+// x numbers of its own (a "−0.5" there would be cut off at the edge)
+const noNegativeLabels = {
+  ticks: {
+    generateLabelText(tick, zero, value) {
+      return tick.usrCoords[1] < 0 ? "" : JXG.Ticks.prototype.generateLabelText.call(this, tick, zero, value);
+    },
+  },
+};
+
+/*
   Draws one small graph per entry, all with the SAME axes so they can be compared.
   elementIds[i] is the id of an empty element already on the page; paramsList[i]
   are the concept params for that graph (or { concept, params } for another curve). Only a line and the axes are drawn:
@@ -184,7 +208,9 @@ export function renderMiniGraphs(elementIds, concept, paramsList, fitList = para
     entry && entry.concept && entry.params ? sampleCurve(entry.concept, entry.params) : sampleCurve(concept, entry);
   const curves = paramsList.map(sample);
   const fit = fitList.map(sample);
-  const box = boundingBox(fit.flatMap((c) => c.xs), fit.flatMap((c) => c.ys));
+  const fitted = boundingBox(fit.flatMap((c) => c.xs), fit.flatMap((c) => c.ys));
+  // all the small graphs are the same width, so the first one decides for all
+  const box = roomForYLabels(fitted, document.getElementById(elementIds[0])?.clientWidth);
 
   elementIds.forEach((id, i) => {
     const element = document.getElementById(id);
@@ -193,7 +219,8 @@ export function renderMiniGraphs(elementIds, concept, paramsList, fitList = para
       element.textContent = "Graph unavailable.";
       return;
     }
-    const board = JXG.JSXGraph.initBoard(id, { ...boardOptionsFor(false), boundingbox: box, defaultAxes: themedAxes() });
+    const defaultAxes = themedAxes({ x: noNegativeLabels });
+    const board = JXG.JSXGraph.initBoard(id, { ...boardOptionsFor(false), boundingbox: box, defaultAxes });
     board.create("curve", [curves[i].xs, curves[i].ys], { ...curveStyle(), highlight: false });
     miniBoards.push(board);
   });
