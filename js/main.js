@@ -30,6 +30,8 @@ import { renderConceptPicker } from "./views/conceptPicker.js";
 import { renderFlow } from "./views/flowView.js";
 import { rememberFocus, restoreFocus } from "./views/focus.js";
 import { getConcept, listConcepts } from "./core/conceptRegistry.js";
+import { currentUser, signOut } from "./auth/authClient.js";
+import { renderSignIn } from "./views/signIn.js";
 
 
 const MAX_ATTEMPTS = 100;
@@ -255,7 +257,51 @@ function onCustomInterest(text) {
   newScenario();
 }
 
+// ---------- demo sign-in (auth/authClient.js, views/signIn.js) ----------
+
+// "Hi, name" and a Sign out button in the header (nothing for ?dev=1 without a user)
+function renderUserBar(user) {
+  const bar = document.getElementById("user-bar");
+  if (!bar) return;
+  bar.textContent = "";
+  bar.hidden = !user;
+  if (!user) return;
+  const greeting = document.createElement("span");
+  greeting.className = "user-greeting";
+  greeting.textContent = `Hi, ${user.name}`;
+  const out = document.createElement("button");
+  out.type = "button";
+  out.className = "btn btn-small btn-secondary";
+  out.textContent = "Sign out";
+  out.addEventListener("click", async () => {
+    await signOut();
+    showSignIn();
+  });
+  bar.append(greeting, out);
+}
+
+function showSignIn() {
+  renderUserBar(null);
+  setVisible("app", false);
+  setVisible("signin", true);
+  renderSignIn({ onSignedIn: (user) => enterApp(user, true) });
+  document.getElementById("si-email")?.focus();
+}
+
+function enterApp(user, moveFocus = false) {
+  setVisible("signin", false);
+  setVisible("app", true);
+  renderUserBar(user);
+  if (state.concept) refreshAll(); // the graph can only be drawn now that the app is visible
+  if (moveFocus) document.getElementById("app-title")?.focus();
+}
+
 async function init() {
+  // The sign-in screen comes first. ?dev=1 skips it.
+  const user = currentUser();
+  if (user || DEV) enterApp(user);
+  else showSignIn();
+
   try {
     await initGraphing();
   } catch (err) {

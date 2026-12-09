@@ -46,9 +46,16 @@
   <link rel="stylesheet" href="css/components.css">
 </head>
 <body>
+  <!-- Demo sign-in (js/views/signIn.js). Shown first; ?dev=1 skips it. -->
+  <section id="signin" class="signin" aria-label="Sign in"></section>
+
+  <!-- The app itself: hidden until the student has signed in -->
+  <div id="app" hidden>
   <header class="site-header">
-    <h1>Personalized Algebra Tutor</h1>
+    <h1 id="app-title" tabindex="-1">Personalized Algebra Tutor</h1>
     <p class="subtitle">Learn math through a story about something you care about.</p>
+    <!-- Filled in after sign-in: "Hi, name" and a Sign out button -->
+    <div id="user-bar" class="user-bar" hidden></div>
   </header>
 
   <main class="container">
@@ -91,6 +98,7 @@
       <button id="new-scenario-btn" class="btn" type="button">New scenario</button>
     </div>
   </main>
+  </div>
 
   <!-- Entry point of the app. type="module" enables import/export. -->
   <script type="module" src="js/main.js"></script>

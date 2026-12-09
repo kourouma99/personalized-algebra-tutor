@@ -745,3 +745,199 @@
     color: var(--color-muted);
   }
 }
+
+/* ---------- Sign-in demo (views/signIn.js) and Parry (views/parry.js) ---------- */
+.signin {
+  display: flex;
+  justify-content: center;
+  padding: var(--space);
+}
+.signin[hidden] { display: none; }
+.signin-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  padding-top: 44px;
+}
+.signin-title {
+  margin: 0 0 4px;
+  text-align: center;
+}
+.demo-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 2px 10px;
+  border: 1px dashed var(--color-orange);
+  border-radius: var(--radius-pill);
+  background: var(--color-orange-soft);
+  color: var(--color-orange);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.parry-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.parry {
+  position: relative;
+  width: 140px;
+}
+.parry-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.parry-shape {
+  fill: var(--color-ink-soft);
+  stroke: var(--color-ink);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.parry-eye-white {
+  fill: #fff;
+  stroke: var(--color-ink);
+  stroke-width: 2.5;
+}
+.parry-pupil {
+  fill: var(--color-text);
+  transform: translate(var(--look-x, 0px), var(--look-y, 0px));
+}
+.eye-happy,
+.mouth-happy,
+.mouth-shrug {
+  display: none;
+}
+.eye-happy,
+.mouth {
+  stroke: var(--color-ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mouth-happy { fill: #fff; }
+.parry-cheek {
+  fill: var(--color-orange-soft);
+  opacity: 0.9;
+}
+.parry-hand {
+  fill: var(--color-sticky);
+  stroke: var(--color-ink);
+  stroke-width: 3;
+}
+/* moods: faces swap with no movement needed (reduced motion shows just these) */
+[data-mood="happy"] .eye-open,
+[data-mood="happy"] .mouth-smile,
+[data-mood="shrug"] .mouth-smile { display: none; }
+[data-mood="happy"] .eye-happy,
+[data-mood="happy"] .mouth-happy,
+[data-mood="shrug"] .mouth-shrug { display: block; }
+[data-mood="hiding"] .hand-left,
+[data-mood="peeking"] .hand-left { transform: translate(34px, -52px); }
+[data-mood="hiding"] .hand-right { transform: translate(-34px, -52px); }
+[data-mood="peeking"] .hand-right { transform: translate(-22px, -38px); }
+[data-mood="shrug"] .hand-left { transform: translate(-10px, -14px); }
+[data-mood="shrug"] .hand-right { transform: translate(10px, -14px); }
+.parry .confetti {
+  left: 50%;
+  top: 35%;
+}
+.parry-bubble {
+  position: relative;
+  margin: 0;
+  max-width: 100%;
+  min-height: 2.4em;
+  padding: 8px 14px;
+  border: 1px solid var(--color-sticky-edge);
+  border-radius: var(--radius);
+  background: var(--color-sticky);
+  color: var(--color-text);
+  text-align: center;
+}
+.signin-prompt {
+  margin: 0 0 6px;
+  font-family: var(--font-hand);
+  font-size: 1.3rem;
+  color: var(--color-ink-dark);
+}
+.signin-who {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+.signin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.signin-field label {
+  font-weight: 700;
+}
+.signin-input {
+  font: inherit;
+  padding: 8px 12px;
+  border: 2px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--color-text);
+}
+.signin-input[aria-invalid="true"] {
+  border-color: var(--color-red);
+  background: var(--color-red-soft);
+}
+.signin-show {
+  display: block;
+  margin-bottom: 8px;
+}
+.signin-error {
+  min-height: 1.4em;
+  margin: 4px 0 10px;
+  color: var(--color-red);
+  font-weight: 700;
+}
+.signin-form .btn {
+  width: 100%;
+}
+.signin-hint {
+  margin: 12px 0 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+.user-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+.user-greeting {
+  font-family: var(--font-hand);
+  font-size: 1.3rem;
+  color: var(--color-ink-dark);
+}
+
+/* motion only when the student allows it */
+@media (prefers-reduced-motion: no-preference) {
+  .parry { animation: parry-bounce-in 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+  .parry.is-jumping { animation: parry-jump 0.8s ease-out; }
+  .parry-pupil { transition: transform 0.15s ease-out; }
+  .parry-hand { transition: transform 0.3s ease-out; }
+}
+@keyframes parry-bounce-in {
+  0% { transform: translateY(-120px) scale(0.8, 1.15); opacity: 0; }
+  55% { transform: translateY(0) scale(1.15, 0.85); opacity: 1; }
+  75% { transform: translateY(-18px) scale(0.95, 1.05); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes parry-jump {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-34px) scale(0.95, 1.08); }
+  55% { transform: translateY(0) scale(1.1, 0.9); }
+  75% { transform: translateY(-14px); }
+}

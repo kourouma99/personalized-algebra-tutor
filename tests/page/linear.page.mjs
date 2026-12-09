@@ -8,7 +8,7 @@ import { JSDOM } from "jsdom";
 
 import { ROOT as dir, RUNS } from "../helpers.mjs";
 const html = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
-const dom = new JSDOM(html, { pretendToBeVisual: true });
+const dom = new JSDOM(html, { url: "http://localhost:3000/", pretendToBeVisual: true });
 const { window } = dom;
 globalThis.window = window;
 globalThis.document = window.document;
@@ -41,6 +41,8 @@ const origLog = console.log;
 console.log = (...a) => { if (a[0] !== "response:") origLog(...a); };
 
 const load = (p) => import(pathToFileURL(path.join(dir, p)).href);
+// the app sits behind the demo sign-in: start these tests signed in
+window.sessionStorage.setItem("tutor.demo.session", JSON.stringify({ email: "demo@udmercy.edu", name: "Demo Student" }));
 await load("js/main.js");
 await new Promise((r) => setTimeout(r, 10));
 const { state } = await load("js/state.js");
