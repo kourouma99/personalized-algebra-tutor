@@ -14,9 +14,10 @@
 import linearEquation from "../concepts/algebra/linearEquation.js";
 import exponential from "../concepts/algebra/exponential.js";
 import quadratic from "../concepts/algebra/quadratic.js";
+import exponentRules from "../concepts/algebra/exponentRules.js";
 
 // Every available concept. To add one: import it above, then add it here.
-const concepts = [linearEquation, exponential, quadratic];
+const concepts = [linearEquation, exponential, quadratic, exponentRules];
 
 export function getConcept(id) {
   const concept = concepts.find((c) => c.id === id);

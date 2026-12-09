@@ -19,9 +19,11 @@ Every test file runs in its own Node process (`tests/run.mjs`), several at a tim
 | `logic/graphReading.test.mjs` | The Solve graph-reading item (linear + exponential): highlighted answer point, the zoomed-in graph's grid step = the tolerance (half a step), when the graph and the item appear |
 | `page/linear.page.mjs` | The real page in jsdom (KaTeX and JSXGraph replaced by small stand-ins): a full linear walkthrough by clicking and typing |
 | `page/exponential.page.mjs` | The same for exponential |
+| `logic/exponentRules.test.mjs` | Exponent Rules: every story and contrast story, the parameter rules, real BigInt arithmetic for every answer (examples, Solve big and reverse), the typed-rule checker, the misconception and sum-trap options, Transfer (zero, negative, x^3 + x^5 cannot be combined, x^3 + x^3 = 2x^3), hints |
+| `page/exponentRules.page.mjs` | A full Exponent Rules walkthrough for each rule (examples table, typed rule, forms card, sum trap, no graph) |
 | `page/quadratic.page.mjs` | A full quadratic walkthrough (guided story, symmetric table, three-box equation, four graphs, Solve and the zoomed graph, Transfer), every interest and many new scenarios, and the all-at-once page with no step bar for a concept without a flow; fails on **any** page error |
 | `page/focus.page.mjs` | Keyboard focus after redraws: pickers, wrong and right choices, Check, Enter, hints, tables, Next, Back, the step bar and the final card |
-| `page/devMode.page.mjs on` | With `?dev=1`: every step is clickable, and Auto-answer completes every step of every guided concept (linear, exponential, quadratic) |
+| `page/devMode.page.mjs on` | With `?dev=1`: every step is clickable, and Auto-answer completes every step of every guided concept (linear, exponential, quadratic, exponent rules) |
 | `page/devMode.page.mjs off` | Without `?dev=1`: no dev buttons, normal step bar |
 
 ## What `npm run test:real` runs

@@ -22,7 +22,7 @@ export function renderFormula(state, labels) {
   if (!state.concept.representations.includes("formula")) return;
 
   const heading = document.createElement("h2");
-  heading.textContent = "Formula";
+  heading.textContent = state.concept.formulaTitle ?? "Formula";
 
   const mathEl = document.createElement("div");
   renderMath(mathEl, state.concept.formulaLatex(state.params), true);

@@ -693,3 +693,55 @@
   .flow-table th,
   .flow-table td { padding: 6px 10px; }
 }
+
+/* ---------- Exponent Rules (views/forms.js, the examples table in flowView.js) ---------- */
+.forms-title {
+  margin: 8px 0 2px;
+  color: var(--color-muted);
+  font-weight: 700;
+}
+.forms-line {
+  overflow-x: auto; /* ten factors of 10 are wide on a phone: scroll the line, not the page */
+  overflow-y: hidden;
+  padding-block: 2px;
+}
+.forms-line .katex {
+  color: var(--color-ink-dark);
+}
+.flow-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.flow-examples td {
+  vertical-align: middle;
+}
+.flow-examples .flow-input {
+  width: 5.5em;
+}
+.flow-written-out {
+  white-space: nowrap;
+}
+
+/* Phone: each example row becomes a small card, so the answer boxes are never off-screen */
+@media (max-width: 560px) {
+  .flow-examples thead { display: none; }
+  .flow-examples,
+  .flow-examples tbody { display: block; }
+  .flow-examples tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid var(--color-border);
+    margin-bottom: 8px;
+  }
+  .flow-examples td { border: 0; }
+  .flow-examples td:nth-child(1),
+  .flow-examples td:nth-child(2) { grid-column: 1 / -1; }
+  .flow-examples td:nth-child(2) { overflow-x: auto; }
+  .flow-examples td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--color-muted);
+  }
+}

@@ -152,10 +152,10 @@ function withDev(node, itemIds, run, handlers) {
   return node;
 }
 
-function numberInput(label, value) {
+function numberInput(label, value, keyboard = "decimal") {
   const input = el("input", "flow-input");
   input.type = "text";
-  input.inputMode = "decimal"; // number keyboard on phones, but still allows "/"
+  input.inputMode = keyboard; // "decimal": number keyboard on phones, but still allows "/"
   input.autocomplete = "off";
   input.setAttribute("aria-label", label);
   if (typeof value === "string") input.value = value;
@@ -237,7 +237,7 @@ function renderChoice(item, progress, run, handlers, step) {
 function renderNumber(item, progress, run, handlers, step) {
   const form = unit(el("form", "flow-item"), item.id, progress.done);
   const row = el("div", "flow-row");
-  const input = keyed(numberInput("Your answer", progress.lastAnswer), `input:${item.id}`);
+  const input = keyed(numberInput("Your answer", progress.lastAnswer, item.keyboard), `input:${item.id}`);
   // Still open after a correct answer (try another form); locked only after "Show answer"
   const locked = progress.done && !canAnswerAgain(item, progress);
   input.disabled = locked;
@@ -258,7 +258,10 @@ function renderNumber(item, progress, run, handlers, step) {
     form.appendChild(surface);
     pendingReadingGraphs.push({ id: surface.id, params: item.readingGraph.params });
   }
-  form.append(row, feedbackNode(progress.feedback, wrongPool(item, step)), helpNode(item, progress, run, handlers));
+  const feedback = feedbackNode(progress.feedback, wrongPool(item, step));
+  // an answer that is not a number (e.g. a typed rule like m + n) has its own "unreadable" message
+  if (progress.feedback?.kind === "invalid" && item.invalidText) feedback.textContent = item.invalidText;
+  form.append(row, feedback, helpNode(item, progress, run, handlers));
   return withDev(form, [item.id], run, handlers);
 }
 
@@ -395,6 +398,91 @@ function renderTable(table, items, run, groupId, handlers) {
   return withDev(form, items.map((it) => it.id), run, handlers); // all open cells
 }
 
+// A table of examples (table.kind === "examples"): each row is an expression, its written-out
+// form, and two number boxes (item.row says which row, item.col which column). One Check
+// button checks every filled box. Hints are for ONE box at a time, like renderTable.
+function renderExamplesTable(table, items, run, groupId, handlers) {
+  const allFinished = items.every((it) => getProgress(run, it.id).done);
+  const form = unit(el("form", "flow-item"), groupId, allFinished);
+  form.appendChild(mathText("p", "flow-prompt", table.prompt));
+
+  const columns = ["expression", "writtenOut", "count", "exponent"];
+  const thead = el("thead");
+  const headRow = el("tr");
+  for (const key of columns) headRow.appendChild(el("th", "", table.columns[key]));
+  thead.appendChild(headRow);
+
+  const inputs = [];
+  const wrongRows = [];
+  const tbody = el("tbody");
+  table.rows.forEach((row, i) => {
+    const tr = el("tr");
+    const expression = el("td");
+    renderMath(expression, row.expression);
+    const writtenOut = el("td", "flow-written-out");
+    renderMath(writtenOut, row.writtenOut);
+    tr.append(expression, writtenOut);
+
+    for (const col of ["count", "exponent"]) {
+      const item = items.find((it) => it.row === i && it.col === col);
+      const progress = getProgress(run, item.id);
+      const cell = el("td");
+      cell.dataset.label = table.columns[col]; // shown above the box on a phone, where rows become cards
+      if (progress.done) {
+        if (progress.revealed) renderTextWithMath(cell, item.answerText);
+        else cell.textContent = progress.lastAnswer;
+        cell.classList.add(progress.revealed ? "is-revealed" : "is-correct");
+      } else {
+        const label = `${col === "count" ? "Number of factors" : "Exponent of the answer"}, row ${i + 1}`;
+        const input = keyed(numberInput(label, progress.lastAnswer), `input:${item.id}`);
+        const kind = progress.feedback?.kind;
+        if (kind === "wrong" || kind === "invalid") {
+          input.classList.add("is-wrong");
+          if (!wrongRows.includes(i + 1)) wrongRows.push(i + 1);
+        }
+        inputs.push([item.id, input]);
+        cell.appendChild(input);
+      }
+      tr.appendChild(cell);
+    }
+    tbody.appendChild(tr);
+  });
+  const tableEl = el("table", "flow-table flow-examples");
+  tableEl.append(thead, tbody);
+  // wide on a phone: scroll the table, not the page
+  const scroller = el("div", "flow-table-scroll");
+  scroller.appendChild(tableEl);
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const filled = inputs.filter(([, input]) => input.value.trim() !== "");
+    if (filled.length) handlers.onAnswers(filled.map(([id, input]) => [id, input.value]));
+  });
+  form.append(scroller, checkButton(groupId, inputs.length === 0));
+
+  // One message for the whole table
+  const feedback = feedbackNode(null);
+  const progresses = items.map((it) => getProgress(run, it.id));
+  if (progresses.every((p) => p.done)) {
+    const revealed = progresses.some((p) => p.revealed);
+    const { line, fresh } = lineFor(progresses[0], revealed ? LINES.revealed : LINES.correct);
+    feedback.classList.add(revealed ? "is-revealed" : "is-correct");
+    feedback.textContent = revealed ? `Table complete. ${line}` : line;
+    if (fresh && !revealed) celebrate(feedback);
+  } else if (wrongRows.length) {
+    const isWrong = (it) => ["wrong", "invalid"].includes(getProgress(run, it.id).feedback?.kind) && !getProgress(run, it.id).done;
+    const first = items.find((it) => it.row === wrongRows[0] - 1 && isWrong(it));
+    feedback.classList.add("is-wrong");
+    feedback.textContent = `${lineFor(getProgress(run, first.id).feedback, LINES.wrongTable).line} (check row ${wrongRows.join(", ")})`;
+  }
+  form.appendChild(feedback);
+
+  const open = items.filter((it) => !getProgress(run, it.id).done);
+  const target = open.find((it) => getProgress(run, it.id).attempts > 0) ?? open[0];
+  if (target) form.appendChild(helpNode(target, getProgress(run, target.id), run, handlers));
+  return withDev(form, items.map((it) => it.id), run, handlers);
+}
+
 // Read-only copy of an earlier table: what the student found ("?" where they haven't yet)
 function renderReferenceTable(run, groupId) {
   const data = referenceTable(run, groupId);
@@ -495,7 +583,9 @@ export function renderFlow(state, handlers) {
       if (drawnGroups.has(item.group)) continue;
       drawnGroups.add(item.group);
       const groupItems = visible.filter((it) => it.group === item.group);
-      container.appendChild(renderTable(step.tables[item.group], groupItems, run, item.group, handlers));
+      const table = step.tables[item.group];
+      const draw = table.kind === "examples" ? renderExamplesTable : renderTable;
+      container.appendChild(draw(table, groupItems, run, item.group, handlers));
       continue;
     }
     const progress = getProgress(run, item.id);

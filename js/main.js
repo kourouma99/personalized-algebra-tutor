@@ -22,6 +22,7 @@ import { getScenario } from "./data/sampleScenarios.js";
 import { renderInterestPicker } from "./views/interestPicker.js";
 import { renderScenario } from "./views/scenario.js";
 import { renderFormula } from "./views/formula.js";
+import { renderForms } from "./views/forms.js";
 import { renderTable } from "./views/table.js";
 import { initGraphing, renderGraph, renderNumberLine, clearMiniGraphs } from "./views/graph.js";
 
@@ -99,6 +100,7 @@ function refreshAll() {
 function refreshAllAtOnce() {
   const labels = currentLabels();
   for (const id of ["scenario", "representations", "formula", "table", "graph"]) setVisible(id, true);
+  setVisible("forms", false); // only the Exponent Rules worksheet uses it
   setVisible("flow", false);
   clearMiniGraphs(); // the flow's small graphs, if we just left a guided concept
   const flowSection = document.getElementById("flow");
@@ -120,13 +122,15 @@ function refreshFlow() {
   setVisible("scenario", has("story"));
   setVisible("formula", has("formula"));
   setVisible("table", false); // the full table would give away the answers
-  setVisible("representations", has("formula"));
+  setVisible("forms", has("forms"));
+  setVisible("representations", has("formula") || has("forms"));
   setVisible("graph", has("graph"));
   setVisible("number-line", false);
   setVisible("flow", true);
 
   if (has("story")) renderScenario(state, { showQuestion: false, guided: true }); // question asked later, in Solve
   if (has("formula")) renderFormula(state, labels);
+  if (has("forms")) renderForms(state);
   // e.g. after the Solve answer: mark that point and switch to the graph-reading view
   if (has("graph")) renderGraph(state, labels, { highlight: graphHighlightFor(state.flowRun, state.step) });
   renderFlow(state, {

@@ -20,6 +20,10 @@
   Quadratic scenarios have a guidedStory for the guided flow: it leaves out "back at
   the start after 2h", which the student finds from symmetry. returnQuestion and
   reverseQuestion ({target}) are the Solve questions; the flow picks which and the target.
+
+  Exponent Rules has one story per rule (product, quotient, power) for each interest, with
+  {base}, {m} and {n}. Each also has a `contrast` story: two SEPARATE amounts added
+  (e.g. two different clips), which the flow compares with one process multiplied twice.
 */
 
 export const sampleScenarios = {
@@ -259,7 +263,76 @@ export const sampleScenarios = {
     },
   },
 
-
+  "exponent-rules": {
+    sports: {
+      product: {
+        title: "Ticket Sales",
+        story: "Your team's ticket sales multiply by \\({base}\\) every game. They do that for \\({m}\\) games, then for \\({n}\\) more games.",
+        contrast: "Two different teams sell tickets: Team A sells \\({base}^{{m}}\\) tickets and Team B sells \\({base}^{{n}}\\) tickets. Together they sell \\({base}^{{m}} + {base}^{{n}}\\) tickets.",
+      },
+      quotient: {
+        title: "Tournament",
+        story: "A tournament starts with \\({base}^{{m}}\\) teams. Each round, the number of teams is divided by \\({base}\\). After \\({n}\\) rounds, how many teams are left?",
+        contrast: "Two different teams sell tickets: Team A sells \\({base}^{{m}}\\) tickets and Team B sells \\({base}^{{n}}\\) tickets. Together they sell \\({base}^{{m}} + {base}^{{n}}\\) tickets.",
+      },
+      power: {
+        title: "Fan Club Boom",
+        story: "A team's fan club multiplies by \\({base}\\) every month for \\({m}\\) months. That \\({m}\\)-month boom happens \\({n}\\) seasons in a row.",
+        contrast: "Two different teams sell tickets: Team A sells \\({base}^{{m}}\\) tickets and Team B sells \\({base}^{{n}}\\) tickets. Together they sell \\({base}^{{m}} + {base}^{{n}}\\) tickets.",
+      },
+    },
+    music: {
+      product: {
+        title: "Fan Club Growth",
+        story: "A band's fan club multiplies by \\({base}\\) every month for \\({m}\\) months, then for \\({n}\\) more months.",
+        contrast: "Two different songs are streamed: Song A has \\({base}^{{m}}\\) streams and Song B has \\({base}^{{n}}\\) streams. Together they have \\({base}^{{m}} + {base}^{{n}}\\) streams.",
+      },
+      quotient: {
+        title: "Battle of the Bands",
+        story: "A battle of the bands starts with \\({base}^{{m}}\\) bands. Each round, the number of bands is divided by \\({base}\\). After \\({n}\\) rounds, how many bands are left?",
+        contrast: "Two different songs are streamed: Song A has \\({base}^{{m}}\\) streams and Song B has \\({base}^{{n}}\\) streams. Together they have \\({base}^{{m}} + {base}^{{n}}\\) streams.",
+      },
+      power: {
+        title: "Streaming Burst",
+        story: "A song's streams multiply by \\({base}\\) every day for \\({m}\\) days. That \\({m}\\)-day burst happens \\({n}\\) times in a row.",
+        contrast: "Two different songs are streamed: Song A has \\({base}^{{m}}\\) streams and Song B has \\({base}^{{n}}\\) streams. Together they have \\({base}^{{m}} + {base}^{{n}}\\) streams.",
+      },
+    },
+    gaming: {
+      product: {
+        title: "Viral Clip",
+        story: "Your clip's views multiply by \\({base}\\) every day. They do that for \\({m}\\) days, then for \\({n}\\) more days.",
+        contrast: "Two different clips get views: Clip A has \\({base}^{{m}}\\) views and Clip B has \\({base}^{{n}}\\) views. Together they have \\({base}^{{m}} + {base}^{{n}}\\) views.",
+      },
+      quotient: {
+        title: "Boss Fight",
+        story: "A boss starts with \\({base}^{{m}}\\) health points. Each hit divides its health by \\({base}\\). After \\({n}\\) hits, how many health points are left?",
+        contrast: "Two different clips get views: Clip A has \\({base}^{{m}}\\) views and Clip B has \\({base}^{{n}}\\) views. Together they have \\({base}^{{m}} + {base}^{{n}}\\) views.",
+      },
+      power: {
+        title: "Power Boost",
+        story: "Your character's power multiplies by \\({base}\\) every level for \\({m}\\) levels. That \\({m}\\)-level boost happens \\({n}\\) times in a row.",
+        contrast: "Two different clips get views: Clip A has \\({base}^{{m}}\\) views and Clip B has \\({base}^{{n}}\\) views. Together they have \\({base}^{{m}} + {base}^{{n}}\\) views.",
+      },
+    },
+    animals: {
+      product: {
+        title: "Rabbit Population",
+        story: "A rabbit population multiplies by \\({base}\\) every month for \\({m}\\) months, then for \\({n}\\) more months.",
+        contrast: "Two different islands have birds: Island A has \\({base}^{{m}}\\) birds and Island B has \\({base}^{{n}}\\) birds. Together they have \\({base}^{{m}} + {base}^{{n}}\\) birds.",
+      },
+      quotient: {
+        title: "Shelter Food",
+        story: "A shelter's food storage starts at \\({base}^{{m}}\\) kilograms. Each week, the amount left is divided by \\({base}\\). After \\({n}\\) weeks, how many kilograms are left?",
+        contrast: "Two different islands have birds: Island A has \\({base}^{{m}}\\) birds and Island B has \\({base}^{{n}}\\) birds. Together they have \\({base}^{{m}} + {base}^{{n}}\\) birds.",
+      },
+      power: {
+        title: "Insect Boom",
+        story: "A swarm of insects multiplies by \\({base}\\) every day for \\({m}\\) days. That \\({m}\\)-day boom happens \\({n}\\) times in a row.",
+        contrast: "Two different islands have birds: Island A has \\({base}^{{m}}\\) birds and Island B has \\({base}^{{n}}\\) birds. Together they have \\({base}^{{m}} + {base}^{{n}}\\) birds.",
+      },
+    },
+  },
 };
 
 // Returns the scenario for a concept + interest (+ variant, if the scenario has variants)

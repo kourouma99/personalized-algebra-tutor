@@ -72,7 +72,7 @@ function report(label) {
   }
 }
 
-for (const name of ["Quadratic", "Exponential", "Linear", "Quadratic"]) {
+for (const name of ["Quadratic", "Exponential", "Linear", "Exponent Rules", "Quadratic"]) {
   const btn = $$("#concept-picker button").find((b) => b.textContent === name);
   assert.ok(btn, `concept button ${name}`);
   errors.length = 0;
@@ -102,7 +102,38 @@ for (const name of ["Quadratic", "Exponential", "Linear", "Quadratic"]) {
     assert.ok(state.flowRun && !hidden("flow"), `${name}: guided flow`);
   }
 }
-origLog("real page test passed: Quadratic, Exponential, Linear, Quadratic again — no errors");
+origLog("real page test passed: Quadratic, Exponential, Linear, Exponent Rules, Quadratic again — no errors");
+
+// Exponent Rules with the real KaTeX: every story and every step renders, and there is no graph
+{
+  const { default: rulesConcept } = await load("js/concepts/algebra/exponentRules.js");
+  const { submitAnswer, autoAnswerFor } = await load("js/core/flowEngine.js");
+  $$("#concept-picker button").find((b) => b.textContent === "Exponent Rules").click();
+  assert.equal(state.concept, rulesConcept);
+  for (const interest of $$("#interest-picker .interest-buttons button")) {
+    for (let round = 0; round < 6; round++) {
+      errors.length = 0;
+      if (round === 0) interest.click();
+      else document.getElementById("new-scenario-btn").click();
+      assert.ok($("#scenario .katex"), `${interest.textContent}: story math rendered by KaTeX`);
+      // answer everything with the right answers, then draw every step with the real KaTeX
+      const run = state.flowRun;
+      run.steps.forEach((step, s) => step.items.forEach((it) => submitAnswer(run, s, it.id, autoAnswerFor(it))));
+      document.getElementById("graph-mode-btn").click(); // redraws the page, so Next is enabled
+      document.getElementById("graph-mode-btn").click();
+      for (let s = 0; s < run.steps.length; s++) {
+        assert.equal(state.step, s);
+        assert.ok($("#flow .katex"), `step ${s + 1}: worksheet math rendered by KaTeX`);
+        assert.ok(hidden("graph") && hidden("table"), "exponent rules: no graph or table on any step");
+        if (s === 3) assert.ok($("#forms .katex") && $("#formula .katex"), "Solve: the rule and the example are rendered by KaTeX");
+        if (s < run.steps.length - 1) $$("#flow .flow-nav button").find((b) => b.textContent === "Next").click();
+      }
+      report(`Exponent Rules / ${interest.textContent} round ${round}`);
+      assert.deepEqual(errors, [], `exponent rules ${interest.textContent}: no errors`);
+    }
+  }
+  origLog("real page test: Exponent Rules rendered with KaTeX for every interest — no errors");
+}
 
 // A concept WITHOUT a flow still gets the all-at-once page, with real JSXGraph and KaTeX,
 // and no step bar. (All three concepts have flows now, so remove quadratic's for a moment.)
@@ -130,7 +161,7 @@ if (query.includes("dev=1")) {
   const click = (name) => $$("#concept-picker button").find((b) => b.textContent === name).click();
   const devAnswerStep = () => { for (let g = 0; g < 20 && $$("#flow .btn-dev").length; g++) $$("#flow .btn-dev")[0].click(); };
   let failures = 0;
-  for (const from of ["Linear", "Exponential", "Quadratic"]) {
+  for (const from of ["Linear", "Exponential", "Quadratic", "Exponent Rules"]) {
     for (let stepIndex = 0; stepIndex < 6; stepIndex++) {
       for (const answered of [false, true]) {
         click(from);
