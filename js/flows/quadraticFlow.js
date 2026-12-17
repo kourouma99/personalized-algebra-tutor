@@ -402,9 +402,12 @@ export default {
       ],
     };
 
+    // helperCards: the vertex form never gives away h and k's VALUES, so the formula
+    // helper (js/views/formulaHelper.js) may show it at every step.
     return [explore, notice, represent, solve, explain, transfer].map((step) => ({
       ...step,
       logFields: { representFormat: "both", solveQuestion },
+      helperCards: ["vertex-form"],
     }));
   },
 };

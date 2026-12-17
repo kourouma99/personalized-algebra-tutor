@@ -91,4 +91,20 @@ export default {
       variant: params.b > 1 ? "increase" : "decrease",
     };
   },
+
+  // Generic reference card for the formula helper (js/views/formulaHelper.js): see
+  // linearEquation.js for the pattern. Which steps may show it is decided in
+  // js/flows/exponentialFlow.js (helperCards).
+  formulaCards() {
+    return [
+      {
+        id: "exponential-form",
+        latex: "y = a \\cdot b^{x}",
+        sentences: [
+          "a is the starting amount: y when x = 0.",
+          "b is what y is multiplied by each time x goes up by 1.",
+        ],
+      },
+    ];
+  },
 };

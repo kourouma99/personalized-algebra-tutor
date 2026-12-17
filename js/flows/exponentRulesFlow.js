@@ -511,6 +511,13 @@ export default {
       ],
     };
 
-    return [explore, notice, solve, explain, transfer];
+    // helperCards (js/views/formulaHelper.js): Explore and Notice (which now includes
+    // Represent) may only show "exponent-notation" (what a^n means), never "rule" —
+    // the very thing Notice/Represent is discovering. Solve, Explain and Transfer may
+    // show both, the same point the formula view itself is allowed to show the rule.
+    return [explore, notice, solve, explain, transfer].map((step) => ({
+      ...step,
+      helperCards: ["explore", "notice"].includes(step.id) ? ["exponent-notation"] : ["exponent-notation", "rule"],
+    }));
   },
 };

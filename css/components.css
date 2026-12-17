@@ -837,7 +837,33 @@
   transform: scaleY(0.4) translateY(4px);
 }
 
+/* wave: one hand up near the head, waving (hover on the formula helper button) */
+.mascot.is-wave .mascot-hand.right {
+  opacity: 1;
+  transform: translate(-4px, -30px);
+}
+.mascot.is-wave .mascot-mouth {
+  transform: scaleY(1.15);
+}
+
+/* salute: one hand flat near the brow, a small nod (closing the formula helper) */
+.mascot.is-salute .mascot-hand.right {
+  opacity: 1;
+  transform: translate(2px, -24px) rotate(10deg);
+}
+.mascot.is-salute .mascot-eye {
+  transform: scaleY(0.6);
+}
+
+/* peeking: leans out of the corner (idle only, now and then) */
+.mascot.is-idle.is-peeking {
+  transform: translateX(-6px) rotate(-6deg);
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .mascot {
+    transition: transform 0.3s ease;
+  }
   .mascot.is-idle .mascot-eye {
     animation: mascot-blink 5s ease-in-out infinite;
   }
@@ -852,6 +878,9 @@
   }
   .mascot.is-shrug .mascot-body {
     animation: mascot-shrug-shake 0.4s ease-in-out;
+  }
+  .mascot.is-wave .mascot-hand.right {
+    animation: mascot-wave 0.6s ease-in-out infinite;
   }
 }
 @keyframes mascot-blink {
@@ -872,6 +901,10 @@
 @keyframes mascot-shrug-shake {
   0%, 100% { transform: rotate(-4deg); }
   50% { transform: rotate(4deg); }
+}
+@keyframes mascot-wave {
+  0%, 100% { transform: translate(-4px, -30px) rotate(0deg); }
+  50% { transform: translate(-4px, -30px) rotate(18deg); }
 }
 
 /* ---------- Sign-in screen (js/views/signIn.js) ---------- */
@@ -948,4 +981,142 @@
 .signin-error.is-error {
   color: var(--color-red);
   font-weight: 700;
+}
+
+/* ---------- Formula helper (js/views/formulaHelper.js) ---------- */
+.formula-helper {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 500;
+}
+.formula-helper[hidden] {
+  display: none;
+}
+.formula-helper-btn {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-paper);
+  cursor: pointer;
+}
+.formula-helper-btn:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.formula-helper-btn .mascot {
+  width: 100%;
+  height: 100%;
+}
+.formula-helper-hint {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  white-space: nowrap;
+  background: var(--color-ink-dark);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  pointer-events: none;
+}
+.formula-helper-btn:hover .formula-helper-hint,
+.formula-helper-btn:focus-visible .formula-helper-hint {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.formula-helper-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  width: min(300px, calc(100vw - 32px));
+  max-height: 70vh;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-paper);
+  padding: 14px;
+}
+.formula-helper-panel[hidden] {
+  display: none;
+}
+.formula-helper-panel:focus-visible,
+.formula-helper-panel:focus {
+  outline: none;
+}
+.formula-helper-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: none;
+  border: none;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-muted);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: var(--radius);
+}
+.formula-helper-close:hover,
+.formula-helper-close:focus-visible {
+  background: var(--color-ink-soft);
+  color: var(--color-ink-dark);
+  outline: none;
+}
+.formula-helper-line {
+  margin: 0 0 10px;
+  padding-right: 28px; /* room for the close button */
+  font-style: italic;
+  color: var(--color-muted);
+}
+.formula-helper-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.formula-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-ink-soft);
+  padding: 8px 10px;
+}
+.formula-card-math {
+  text-align: center;
+  margin-bottom: 6px;
+}
+.formula-card-sentence {
+  margin: 2px 0;
+  font-size: 0.88rem;
+  color: var(--color-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .formula-helper-panel:not([hidden]) {
+    animation: helper-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+@keyframes helper-pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (max-width: 400px) {
+  .formula-helper {
+    right: 10px;
+    bottom: 10px;
+  }
+  .formula-helper-btn {
+    width: 56px;
+    height: 56px;
+  }
 }

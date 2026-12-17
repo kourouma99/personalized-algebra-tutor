@@ -11,14 +11,18 @@
     covering -> hands move up to cover the eyes (typing something private)
     happy    -> a little jump, eyes closed, big smile (success)
     shrug    -> one shoulder up, flat mouth, eyes narrow (something went wrong)
-    peeking  -> (idle only) leans out, used for the occasional "peek" in the corner
+    wave     -> one hand raised and waving (hover: "come find out more")
+    salute   -> one hand raised flat, a small nod (closing, signing off)
+
+  setPeeking(on) toggles an extra "is-peeking" class, independent of the state
+  above, for the idle mascot occasionally leaning out of a corner.
 
   Respects prefers-reduced-motion: the CSS disables the keyframe animations (jump,
   wiggle, peek, wave) there, but the expression itself (eyes/hands/mouth shape per
   state) always still changes, since that is the part that carries meaning.
 */
 
-const STATES = ["idle", "covering", "happy", "shrug"];
+const STATES = ["idle", "covering", "happy", "shrug", "wave", "salute"];
 
 function svgEl(tag, attrs) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -52,7 +56,7 @@ function buildSvg() {
 }
 
 /*
-  Creates one mascot. Returns { node, setMascotState(name) }.
+  Creates one mascot. Returns { node, setMascotState(name), setPeeking(on) }.
   `node` is a <div class="mascot"> ready to insert anywhere; give it its own
   wrapping element (button, corner widget, ...) for layout and interaction.
 */
@@ -66,7 +70,10 @@ export function createMascot(initial = "idle") {
     for (const s of STATES) node.classList.toggle(`is-${s}`, s === state);
     node.dataset.state = state;
   }
+  function setPeeking(on) {
+    node.classList.toggle("is-peeking", Boolean(on));
+  }
   setMascotState(initial);
 
-  return { node, setMascotState };
+  return { node, setMascotState, setPeeking };
 }

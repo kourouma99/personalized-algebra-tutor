@@ -31,6 +31,7 @@ import { renderFlow } from "./views/flowView.js";
 import { rememberFocus, restoreFocus } from "./views/focus.js";
 import { getConcept, listConcepts } from "./core/conceptRegistry.js";
 import { renderSignIn } from "./views/signIn.js";
+import { updateFormulaHelper } from "./views/formulaHelper.js";
 
 
 const MAX_ATTEMPTS = 100;
@@ -95,7 +96,14 @@ function refreshAll() {
 
   if (state.flowRun) refreshFlow();
   else refreshAllAtOnce();
+  updateFormulaHelper(state, { onOpen: onFormulaHelperOpen });
   restoreFocus(focus);
+}
+
+// Research data: one log entry each time the student opens the formula helper, with
+// which step it was opened on
+function onFormulaHelperOpen(stepId) {
+  record([{ type: "helper-open", step: stepId, time: new Date().toISOString() }]);
 }
 
 // Concepts without a flow (exponential, quadratic): everything at once, as before

@@ -159,4 +159,21 @@ export default {
   formulaLatex(params) {
     return this.formulaText(params);
   },
+
+  // Generic reference cards for the formula helper (js/views/formulaHelper.js): the
+  // general shape and what each letter means, never this scenario's numbers or which
+  // one is the starting amount (that is what Explain asks). Which steps may show a
+  // card is decided per step in js/flows/linearFlow.js (helperCards).
+  formulaCards() {
+    return [
+      {
+        id: "linear-form",
+        latex: "y = mx + b",
+        sentences: [
+          "m is the slope: how much y changes each time x goes up by 1.",
+          "b is the y-intercept: the value of y when x = 0.",
+        ],
+      },
+    ];
+  },
 };

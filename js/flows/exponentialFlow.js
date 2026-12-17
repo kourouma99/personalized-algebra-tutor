@@ -348,10 +348,13 @@ export default {
       ),
     };
 
-    // Every log entry records the Represent format (always "both" here), like linear
+    // Every log entry records the Represent format (always "both" here), like linear.
+    // helperCards: the form never gives away a and b's VALUES, so the formula helper
+    // (js/views/formulaHelper.js) may show it at every step.
     return [explore, notice, represent, solve, explain, transfer].map((step) => ({
       ...step,
       logFields: { representFormat: "both" },
+      helperCards: ["exponential-form"],
     }));
   },
 };

@@ -553,10 +553,13 @@ export default {
       ],
     };
 
-    // Every log entry from this scenario records which Represent format was used
+    // Every log entry from this scenario records which Represent format was used.
+    // helperCards: the form never gives away m and b's VALUES, so the formula helper
+    // (js/views/formulaHelper.js) may show it at every step.
     return [explore, notice, represent, solve, explain, transfer].map((step) => ({
       ...step,
       logFields: { representFormat: format, solveQuestion },
+      helperCards: ["linear-form"],
     }));
   },
 };
