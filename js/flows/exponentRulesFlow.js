@@ -27,7 +27,7 @@
   have a `contrast` story (two separate amounts added); there is a plain fallback.
 */
 
-import { choiceItem, numberItem, fill } from "./flowHelpers.js";
+import { choiceItem, numberItem, fill, shuffle, range } from "./flowHelpers.js";
 import { ruleName, resultExponent, expressionLatex, writtenOutLatex } from "../concepts/algebra/exponentMath.js";
 
 // Small examples for the Notice table: [base, m, n]. m ≠ n, and never m = n = 2,
@@ -163,6 +163,18 @@ export default {
       n: q,
       answer: resultExponent(rule, p, q),
     }));
+
+    // A row or two of each column is filled in by code already, as a worked example.
+    // The "factors" and "exponent" columns are picked independently, so the rows don't
+    // have to match (e.g. row 1's count is given, but row 3's exponent is).
+    const pickRows = (howMany) => new Set(shuffle(range(0, rows.length - 1), rng).slice(0, howMany));
+    const prefillCount = pickRows(1 + Math.floor(rng() * 2)); // 1 or 2 rows
+    const prefillExponent = pickRows(1 + Math.floor(rng() * 2));
+    rows.forEach((row, i) => {
+      row.given = {};
+      if (prefillCount.has(i)) row.given.count = row.answer;
+      if (prefillExponent.has(i)) row.given.exponent = row.answer;
+    });
     const countHints = (row) => ({
       product: [
         `Count every ${row.base} in the written-out form. Don't skip any group.`,
@@ -181,26 +193,36 @@ export default {
       "The exponent counts how many times the base is multiplied. How many factors does the answer have?",
       `The answer is ${row.base} multiplied by itself as many times as you counted, so that count is the exponent.`,
     ];
-    const noticeItems = rows.flatMap((row, i) => [
-      numberItem({
-        id: `notice-ex-${i}-count`,
-        prompt: `Row ${i + 1}: how many factors?`,
-        answer: row.answer,
-        group: "notice-table",
-        row: i,
-        col: "count",
-        hints: countHints(row),
-      }),
-      numberItem({
-        id: `notice-ex-${i}-exp`,
-        prompt: `Row ${i + 1}: the exponent of the answer`,
-        answer: row.answer,
-        group: "notice-table",
-        row: i,
-        col: "exponent",
-        hints: exponentHints(row),
-      }),
-    ]);
+    const noticeItems = rows.flatMap((row, i) => {
+      const items = [];
+      if (row.given.count === undefined) {
+        items.push(
+          numberItem({
+            id: `notice-ex-${i}-count`,
+            prompt: `Row ${i + 1}: how many factors?`,
+            answer: row.answer,
+            group: "notice-table",
+            row: i,
+            col: "count",
+            hints: countHints(row),
+          })
+        );
+      }
+      if (row.given.exponent === undefined) {
+        items.push(
+          numberItem({
+            id: `notice-ex-${i}-exp`,
+            prompt: `Row ${i + 1}: the exponent of the answer`,
+            answer: row.answer,
+            group: "notice-table",
+            row: i,
+            col: "exponent",
+            hints: exponentHints(row),
+          })
+        );
+      }
+      return items;
+    });
     const first = rows[0];
     const notice = {
       id: "notice",

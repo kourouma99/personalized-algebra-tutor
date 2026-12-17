@@ -102,22 +102,27 @@ async function walk(targetRule, interestIndex) {
   // 2. Notice: a table of examples
   assert.equal($$("#flow .flow-examples tbody tr").length, 4, "4 examples");
   assert.deepEqual($$("#flow .flow-examples th").map((th) => th.textContent), ["Expression", "Written out", rule === "quotient" ? "Factors left" : "Factors in all", "Answer: exponent"]);
-  assert.equal($$("#flow .flow-examples input").length, 8, "8 boxes");
+  const cells = state.flowRun.steps[1].items.filter((i) => i.group);
+  assert.ok(cells.length >= 4 && cells.length <= 6, `4-6 open boxes (1-2 of each column prefilled): ${cells.length}`);
+  assert.equal($$("#flow .flow-examples input").length, cells.length, "one box per open cell");
+  assert.equal($$("#flow .flow-examples td.is-given").length, 8 - cells.length, "prefilled cells shown read-only");
   assert.equal($$("#flow .flow-examples input")[0].inputMode, "decimal");
   assert.ok($("#flow .flow-examples td .katex, #flow .flow-examples td") && $("#flow .flow-examples td").textContent.includes("^{"), "expressions are math");
   assert.equal($$("#flow .flow-item").length, 1, "the question waits for the table");
-  const cells = state.flowRun.steps[1].items.filter((i) => i.group);
-  // a wrong answer in one box, the rest right
+  // a wrong answer in one box, the rest right (an "exponent" column cell, so the hint
+  // text is guaranteed to mention the exponent, regardless of which cells are prefilled)
+  const wrongAt = cells.findIndex((c) => c.col === "exponent");
+  const expectedRow = cells[wrongAt].row + 1;
   const values = cells.map((c) => c.answer);
-  values[3] += 1;
+  values[wrongAt] += 1;
   type(values);
   assert.equal($$("#flow .flow-examples input.is-wrong").length, 1, "one wrong box marked");
   assertLine($("#flow .flow-table-scroll").parentElement.querySelector(".flow-feedback").textContent.replace(/ \(check row.*\)$/, ""), LINES.wrongTable);
-  assert.match($("#flow .flow-feedback").textContent, /\(check row 2\)/);
+  assert.match($("#flow .flow-feedback").textContent, new RegExp(`\\(check row ${expectedRow}\\)`));
   help("Need a hint?").click();
   assert.equal($$("#flow .flow-hint").length, 1, "hint for the wrong box");
   assert.match($$("#flow .flow-hint")[0].textContent, /exponent|factors|answer/);
-  type([cells[3].answer]);
+  type([cells[wrongAt].answer]);
   assert.equal($$("#flow .flow-item").length, 2, "the question about the exponents appears");
   assertLine($("#flow .flow-feedback").textContent, LINES.correct);
   assert.deepEqual($$("#flow .flow-choices button").map((b) => b.textContent).sort(), ["Add them", "Divide them", "Multiply them", "Subtract them"]);

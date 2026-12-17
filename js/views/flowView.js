@@ -425,9 +425,16 @@ function renderExamplesTable(table, items, run, groupId, handlers) {
 
     for (const col of ["count", "exponent"]) {
       const item = items.find((it) => it.row === i && it.col === col);
-      const progress = getProgress(run, item.id);
       const cell = el("td");
       cell.dataset.label = table.columns[col]; // shown above the box on a phone, where rows become cards
+      // Filled in by code already, as a worked example; not something to answer
+      if (!item) {
+        cell.textContent = String(row.given[col]);
+        cell.classList.add("is-given");
+        tr.appendChild(cell);
+        continue;
+      }
+      const progress = getProgress(run, item.id);
       if (progress.done) {
         if (progress.revealed) renderTextWithMath(cell, item.answerText);
         else cell.textContent = progress.lastAnswer;

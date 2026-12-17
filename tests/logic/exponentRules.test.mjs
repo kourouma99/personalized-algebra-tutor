@@ -109,20 +109,31 @@ for (let n = 0; n < RUNS; n++) {
   ok(contrast.check("no") && !contrast.check("yes"), "two separate amounts: not B^(m+n)");
   ok(contrast.prompt.includes(`${B}^{${m}} + ${B}^{${nn}}`) && !/\{[a-z]+\}/.test(contrast.prompt), `contrast prompt: ${contrast.prompt}`);
 
-  // 2. Notice: 4 rows, count and exponent boxes, then what happens to the exponents
+  // 2. Notice: 4 rows, count and exponent boxes (1-2 of each prefilled by code), then
+  // what happens to the exponents
   const table = steps[1].tables["notice-table"];
   ok(table.kind === "examples" && table.rows.length === 4, "4 examples");
   const cells = steps[1].items.filter((i) => i.group === "notice-table");
-  ok(cells.length === 8 && cells.map((c) => c.row).join() === "0,0,1,1,2,2,3,3", "count and exponent per row");
+  const givenCount = table.rows.filter((r) => r.given.count !== undefined).length;
+  const givenExponent = table.rows.filter((r) => r.given.exponent !== undefined).length;
+  ok(givenCount === 1 || givenCount === 2, `1 or 2 rows prefill "factors": ${givenCount}`);
+  ok(givenExponent === 1 || givenExponent === 2, `1 or 2 rows prefill "exponent": ${givenExponent}`);
+  ok(cells.length === 8 - givenCount - givenExponent, "prefilled cells are not items to answer");
   table.rows.forEach((row, i) => {
     ok(row.m !== row.n && row.m >= 2 && row.n >= 2 && row.m + row.n !== row.m * row.n, "examples tell the rules apart");
     ok(row.answer === resultExponent(rule, row.m, row.n), "row answer");
     const exp = { product: row.m + row.n, quotient: row.m - row.n, power: row.m * row.n }[rule];
     ok(row.answer === exp, "row answer from the formula");
-    // the written-out form really has that many factors in the answer
-    for (const col of ["count", "exp"]) {
-      const cell = items[`notice-ex-${i}-${col}`];
-      ok(cell.check(String(exp)) === true && cell.check(String(exp + 1)) === false && cell.check("") === null, `row ${i} ${col}`);
+    // a prefilled cell shows the right answer already; others are still boxes to check
+    if (row.given.count !== undefined) ok(row.given.count === exp, `row ${i} count prefilled correctly`);
+    else {
+      const cell = items[`notice-ex-${i}-count`];
+      ok(cell.check(String(exp)) === true && cell.check(String(exp + 1)) === false && cell.check("") === null, `row ${i} count`);
+    }
+    if (row.given.exponent !== undefined) ok(row.given.exponent === exp, `row ${i} exponent prefilled correctly`);
+    else {
+      const cell = items[`notice-ex-${i}-exp`];
+      ok(cell.check(String(exp)) === true && cell.check(String(exp + 1)) === false && cell.check("") === null, `row ${i} exp`);
     }
     const factorsOf = (text) => text.replace(/\\frac|\\cdot|[{}()]/g, " ").split(/\s+/).filter((t) => t === String(row.base)).length;
     const written = row.writtenOut;
@@ -222,11 +233,24 @@ console.log("rules:", seenRules, "bases:", seenBases);
 {
   const params = { base: 2, m: 3, n: 4, rule: 0 };
   const run = engine.createRun(flow, rules, params, {});
-  const { entries } = engine.submitGroup(run, 1, [["notice-ex-0-count", "5"], ["notice-ex-0-exp", "6"], ["notice-ex-1-count", ""]]);
-  ok(entries.length === 2 && entries[0].correct === true && entries[1].correct === false, "table answers logged");
-  ok(engine.getProgress(run, "notice-ex-1-count").attempts === 0, "blank box not counted");
-  ok(engine.visibleItems(run, 1).length === 8, "the whole table is one unit; the question comes after it");
-  for (let i = 0; i < 4; i++) engine.submitGroup(run, 1, [[`notice-ex-${i}-count`, String({ 0: 5, 1: 5, 2: 7, 3: 6 }[i])], [`notice-ex-${i}-exp`, String({ 0: 5, 1: 5, 2: 7, 3: 6 }[i])]]);
+  const table = run.steps[1].tables["notice-table"];
+  const rowAnswers = { 0: 5, 1: 5, 2: 7, 3: 6 };
+  const openItems = run.steps[1].items.filter((it) => it.group === "notice-table");
+
+  // prefilled cells already show the right answer; they are not something to check
+  table.rows.forEach((row, i) => {
+    if (row.given.count !== undefined) ok(row.given.count === rowAnswers[i], `row ${i} count prefilled`);
+    if (row.given.exponent !== undefined) ok(row.given.exponent === rowAnswers[i], `row ${i} exponent prefilled`);
+  });
+  ok(openItems.length >= 2 && openItems.length <= 6, `2-6 cells left to answer: ${openItems.length}`);
+
+  engine.submitGroup(run, 1, [[openItems[0].id, "999"]]);
+  ok(engine.getProgress(run, openItems[0].id).feedback.kind === "wrong", "wrong cell flagged");
+  engine.submitGroup(run, 1, [[openItems[1].id, ""]]);
+  ok(engine.getProgress(run, openItems[1].id).attempts === 0, "blank box not counted");
+  ok(engine.visibleItems(run, 1).length === openItems.length, "the whole table is one unit; the question comes after it");
+  const { entries } = engine.submitGroup(run, 1, openItems.map((it) => [it.id, String(rowAnswers[it.row])]));
+  ok(entries.every((e) => e.correct === true), "table answers logged");
   ok(engine.visibleItems(run, 1).some((i) => i.id === "notice-rule"), "question appears when the table is done");
   ok(engine.submitAnswer(run, 1, "notice-rule", "multiply").status === "wrong", "multiplying the exponents is wrong for a product");
 
