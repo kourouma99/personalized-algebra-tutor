@@ -85,6 +85,7 @@ function refreshAll() {
   renderSequence(
     state,
     run && {
+      steps: run.steps.map((s) => s.id), // a flow may use fewer than all six (e.g. Exponent Rules)
       status: (i) => stepStatus(run, i),
       canVisit: (i) => canVisit(run, i, DEV),
       onSelect: goToStep,

@@ -10,7 +10,7 @@
   Draws into #flow in index.html.
 */
 
-import { steps as sequenceSteps } from "../core/sequence.js";
+import { stepInfo } from "../core/sequence.js";
 import {
   getProgress,
   isStepComplete,
@@ -525,7 +525,7 @@ function renderReferenceTable(run, groupId) {
 
 function doneMessage(run, finished) {
   const skippedNames = run.steps
-    .map((s, i) => (isStepSkipped(run, i) ? sequenceSteps[i]?.title ?? s.id : null))
+    .map((s, i) => (isStepSkipped(run, i) ? stepInfo(s.id)?.title ?? s.id : null))
     .filter(Boolean);
   const text = skippedNames.length
     ? `You reached the end! You skipped: ${skippedNames.join(", ")}. Click a step in the bar at the top to go back to it.`
@@ -565,7 +565,7 @@ export function renderFlow(state, handlers) {
   const step = run?.steps[state.step];
   if (!step) return;
 
-  const info = sequenceSteps[state.step];
+  const info = stepInfo(step.id);
   const heading = el("h2", "", `Step ${state.step + 1} of ${run.steps.length}: ${info?.title ?? step.id}`);
   if (isStepSkipped(run, state.step)) heading.appendChild(el("span", "flow-skipped-tag", "skipped"));
   container.appendChild(heading);

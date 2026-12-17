@@ -79,7 +79,7 @@ async function walk(targetRule, interestIndex) {
   assert.ok($("#scenario h2")?.textContent, "story title");
   assert.ok(story.textContent.includes(String(B)) && !/\{(base|m|n)\}/.test(story.textContent), `story filled in: ${story.textContent}`);
   if (rule === "quotient") assert.ok(/how many .* left/.test(story.textContent), "the quotient story asks its question");
-  assert.equal($$("#step-sequence li").length, 6, "six steps");
+  assert.equal($$("#step-sequence li").length, 5, "five steps (Represent merged into Notice)");
   assert.equal($$("#concept-picker button").find((b) => b.textContent === "Exponent Rules").getAttribute("aria-pressed"), "true", "shown in the picker");
   origLog(`rule: ${rule}, base ${B}, m ${m}, n ${n}, story: ${$("#scenario h2").textContent}`);
 
@@ -129,9 +129,10 @@ async function walk(targetRule, interestIndex) {
   pick("notice-rule", false);
   assertLine(lastFeedback(), wrongLines);
   pick("notice-rule", true);
-  nav("Next").click();
+  assert.equal($$("#flow .flow-item").length, 3, "the rule question (Represent, merged in) appears next");
 
-  // 3. Represent: type the rule (with letters), then pick the true statement
+  // Represent, merged into the bottom of Notice: type the rule (with letters),
+  // then pick the true statement. Still the same step: Next stays disabled until both are done.
   const box = $("#flow input");
   assert.equal(box.inputMode, "text", "text keyboard for the rule");
   type(["!!"]);
@@ -142,14 +143,15 @@ async function walk(targetRule, interestIndex) {
   type([{ product: "n + m", quotient: "m − n", power: "m × n" }[rule]]);
   assertLine($$("#flow .flow-feedback")[0].textContent, LINES.correct);
   assert.ok(hidden("formula") && hidden("forms"), "rule not shown before Represent is done");
-  assert.equal($$("#flow .flow-choices button").length, 4, "four statements");
-  assert.ok($$("#flow .flow-choices button").some((b) => b.textContent.includes(`x^{${m}} + x^{${n}} = x^{${m + n}}`)), "sum trap statement");
+  const matchButtons = () => [...$$("#flow .flow-choices").at(-1).querySelectorAll("button")];
+  assert.equal(matchButtons().length, 4, "four statements");
+  assert.ok(matchButtons().some((b) => b.textContent.includes(`x^{${m}} + x^{${n}} = x^{${m + n}}`)), "sum trap statement");
   pickKey("represent-match", "sum");
   assertLine(lastFeedback(), wrongLines);
   pick("represent-match", true);
   nav("Next").click();
 
-  // 4. Solve: the rule and the example appear; big and reverse cases
+  // 3. Solve: the rule and the example appear; big and reverse cases
   assert.ok(!hidden("formula") && !hidden("forms") && !hidden("representations"), "rule and example shown after Represent");
   assert.equal($("#formula h2").textContent, "The rule");
   assert.ok($("#formula").textContent.includes("a^{m}"), "general rule");
@@ -165,7 +167,7 @@ async function walk(targetRule, interestIndex) {
   type([reverse.answer]);
   nav("Next").click();
 
-  // 5. Explain
+  // 4. Explain
   assert.equal($$("#flow .flow-choices button").length, 4);
   assert.ok($$("#flow .flow-choices button").some((b) => b.textContent.includes("x^{3} + x^{4} = x^{7}")), "sum trap option in Explain");
   pickKey("explain-why", "sum");
@@ -176,7 +178,7 @@ async function walk(targetRule, interestIndex) {
   pick("explain-contrast", true);
   nav("Next").click();
 
-  // 6. Transfer: no story
+  // 5. Transfer: no story
   assert.ok(hidden("scenario") && hidden("formula") && hidden("forms"), "no story, no rule");
   type([8]);
   type([5]);

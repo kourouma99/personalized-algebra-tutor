@@ -10,15 +10,16 @@
     quotient  a^m ÷ a^n = a^(m−n)   start with a^m, divide by a, n times
     power     (a^m)^n   = a^(m·n)   an m-step growth happens n times in a row
 
-  Steps (same order as core/sequence.js):
-    1. Explore   — predict the total change; then a "two separate amounts" prediction
-    2. Notice    — a table of small examples: count the factors, write the exponent;
-                   then "what do you do to the exponents?"
-    3. Represent — type the general rule, then pick the true statement (misconceptions)
-    4. Solve     — a big case, then a reverse case (a missing exponent on the left)
-    5. Explain   — why does the rule work? why can't a SUM be combined?
-    6. Transfer  — variables, no story: x^3·x^5, x^9÷x^4, (x^2)^3, x^4÷x^4, x^2÷x^5,
-                   x^3 + x^5 (cannot be combined), x^3 + x^3 = 2x^3
+  Steps: 5 of core/sequence.js's 6, since Represent is merged into the bottom of Notice
+  (same small-chunk reveal: the rule question appears once the table is done).
+    1. Explore — predict the total change; then a "two separate amounts" prediction
+    2. Notice  — a table of small examples: count the factors, write the exponent;
+                 then "what do you do to the exponents?"; then (Represent, merged in)
+                 type the general rule, and pick the true statement (misconceptions)
+    3. Solve   — a big case, then a reverse case (a missing exponent on the left)
+    4. Explain — why does the rule work? why can't a SUM be combined?
+    5. Transfer — variables, no story: x^3·x^5, x^9÷x^4, (x^2)^3, x^4÷x^4, x^2÷x^5,
+                  x^3 + x^5 (cannot be combined), x^3 + x^3 = 2x^3
 
   The sum trap: x^m + x^n is NOT x^(m+n). Exponents are added only when two powers
   are MULTIPLIED (one process repeated); adding two separate amounts is different.
@@ -224,48 +225,10 @@ export default {
       return items;
     });
     const first = rows[0];
-    const notice = {
-      id: "notice",
-      instructions: "Look at small examples of the same rule and look for a pattern.",
-      show: ["story"],
-      tables: {
-        "notice-table": {
-          kind: "examples",
-          prompt:
-            rule === "quotient"
-              ? "Cancel the matching factors, then count the factors that are left and write the answer as one power."
-              : "Count the factors in the written-out form and write the answer as one power.",
-          columns: {
-            expression: "Expression",
-            writtenOut: "Written out",
-            count: rule === "quotient" ? "Factors left" : "Factors in all",
-            exponent: "Answer: exponent",
-          },
-          rows,
-        },
-      },
-      items: [
-        ...noticeItems,
-        choiceItem({
-          id: "notice-rule",
-          prompt: "What do you do to the two exponents to get the exponent of the answer?",
-          options: [
-            { key: "add", text: "Add them" },
-            { key: "subtract", text: "Subtract them" },
-            { key: "multiply", text: "Multiply them" },
-            { key: "divide", text: "Divide them" },
-          ],
-          correctKey: ruleWord, // "add" | "subtract" | "multiply" (also the option keys)
-          hints: [
-            "Look at your table. Compare the two exponents in each expression with the exponent you wrote.",
-            `In the first row, the exponents ${first.m} and ${first.n} turned into ${first.answer}. Which operation does that?`,
-          ],
-          rng,
-        }),
-      ],
-    };
 
     // ---- 3. Represent: type the general rule, then pick the true statement ----
+    // (merged into the bottom of Notice, below: same small-chunk reveal, so the rule
+    // question appears only once the table is done)
     const lhs = { product: "a^{m} \\cdot a^{n}", quotient: "a^{m} \\div a^{n}", power: "(a^{m})^{n}" }[rule];
     const ruleAnswer = { product: "m+n", quotient: "m-n", power: "m \\cdot n" }[rule];
     const ruleHints = {
@@ -304,11 +267,46 @@ export default {
       ],
     }[rule];
 
-    const represent = {
-      id: "represent",
-      instructions: "Turn the pattern into a rule that works for any base.",
+    const notice = {
+      id: "notice",
+      instructions:
+        "Look at small examples of the same rule, find the pattern, then turn it into a rule that works for any base.",
       show: ["story"],
+      tables: {
+        "notice-table": {
+          kind: "examples",
+          prompt:
+            rule === "quotient"
+              ? "Cancel the matching factors, then count the factors that are left and write the answer as one power."
+              : "Count the factors in the written-out form and write the answer as one power.",
+          columns: {
+            expression: "Expression",
+            writtenOut: "Written out",
+            count: rule === "quotient" ? "Factors left" : "Factors in all",
+            exponent: "Answer: exponent",
+          },
+          rows,
+        },
+      },
       items: [
+        ...noticeItems,
+        choiceItem({
+          id: "notice-rule",
+          prompt: "What do you do to the two exponents to get the exponent of the answer?",
+          options: [
+            { key: "add", text: "Add them" },
+            { key: "subtract", text: "Subtract them" },
+            { key: "multiply", text: "Multiply them" },
+            { key: "divide", text: "Divide them" },
+          ],
+          correctKey: ruleWord, // "add" | "subtract" | "multiply" (also the option keys)
+          hints: [
+            "Look at your table. Compare the two exponents in each expression with the exponent you wrote.",
+            `In the first row, the exponents ${first.m} and ${first.n} turned into ${first.answer}. Which operation does that?`,
+          ],
+          rng,
+        }),
+        // Represent, merged in: the rule question appears once the table above is done
         {
           id: "represent-rule",
           move: "pattern-to-rule",
@@ -371,7 +369,7 @@ export default {
       return {
         instructions: "Use your rule on bigger numbers. Then work backwards.",
         show: ["story", "formula", "forms"],
-        requires: { formula: "represent", forms: "represent" },
+        requires: { formula: "notice", forms: "notice" },
         items: [
           numberItem({
             id: "solve-big",
@@ -411,7 +409,7 @@ export default {
       id: "explain",
       instructions: "Explain why the rule works, and when it does not.",
       show: ["story", "formula", "forms"],
-      requires: { formula: "represent", forms: "represent" },
+      requires: { formula: "notice", forms: "notice" },
       items: [
         choiceItem({
           id: "explain-why",
@@ -510,6 +508,6 @@ export default {
       ],
     };
 
-    return [explore, notice, represent, solve, explain, transfer];
+    return [explore, notice, solve, explain, transfer];
   },
 };
