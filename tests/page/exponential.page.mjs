@@ -133,8 +133,11 @@ const read = item("solve-read");
 assert.ok(read && !Number.isInteger(read.readX), `reading at x = ${read?.readX}`);
 assert.ok(nav("Next").disabled, "Next waits for the reading");
 const main = boards.filter((x) => x.id === "graph-surface").at(-1);
-const hp = main.created.find((e) => e.type === "point" && e.args[0] === 4 && e.args[1] === y(4));
-assert.ok(hp, "answer point highlighted");
+// x = 4 is also a regular table point (0..5 is the whole range), so this checks that
+// the highlighted answer point isn't ALSO drawn as a separate hover point at the same
+// spot (that used to double up the coordinate label when the two happened to overlap).
+const atAnswer = main.created.filter((e) => e.type === "point" && e.args[0] === 4 && e.args[1] === y(4));
+assert.equal(atAnswer.length, 1, "answer point highlighted exactly once, not doubled by a coinciding hover point");
 const zoom = boards.filter((x) => x.id === "reading-solve-read" && !x.freed).at(-1);
 assert.ok(zoom && zoom.box[2] < 6 && zoom.created.length === 1, `zoomed-in reading graph over 0..5: ${zoom?.box}`);
 type([(y(read.readX) - read.yStep * 0.3).toFixed(2)]);

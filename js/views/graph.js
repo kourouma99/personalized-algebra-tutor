@@ -328,7 +328,13 @@ export function renderGraph(state, labels, options = {}) {
   const curve = sampleCurve(state.concept, curveParams, view ? 400 : 100);
   graphBoard.create("curve", [curve.xs, curve.ys], curveStyle());
 
-  for (const p of points) addHoverPoint(graphBoard, p, [left, top, right, bottom]);
+  // The highlighted answer point already shows its own coordinates, permanently.
+  // Skip a regular hover point at the same spot: hovering it there would pop up a
+  // SECOND coordinate label stacked right on top of the highlight's, doubling it.
+  for (const p of points) {
+    if (highlight && p.x === highlight.x && p.y === highlight.y) continue;
+    addHoverPoint(graphBoard, p, [left, top, right, bottom]);
+  }
 
   if (highlight) {
     const onRight = highlight.x > (left + right) / 2;

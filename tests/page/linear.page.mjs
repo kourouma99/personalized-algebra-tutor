@@ -222,6 +222,11 @@ const mainBoard = allBoards.filter((b) => b.id === "graph-surface").at(-1);
 const hl = state.flowRun.steps[3].graphHighlight;
 const hlPoint = mainBoard.created.find((e) => e.type === "point" && e.attrs.size === 6);
 assert.ok(hlPoint && hlPoint.args[0] === hl.x && hlPoint.args[1] === hl.y, "answer point highlighted on the graph");
+// The highlight's x can also be a regular table point (e.g. the reverse question's
+// "small" x values are within 0..xMax); check it isn't ALSO drawn as its own hover
+// point at the same spot (that used to double up the coordinate label there).
+const hoverAtSameSpot = mainBoard.created.filter((e) => e.type === "point" && e.attrs.size === 2 && e.args[0] === hl.x && e.args[1] === hl.y);
+assert.equal(hoverAtSameSpot.length, 0, "no coinciding hover point doubling the highlight's label");
 assert.match(hlPoint.attrs.name, /^\(.*\)$/, "highlight shows its coordinates");
 // the reading question has its own zoomed-in graph: normal x range, fine grid, line only
 const readBoard = allBoards.filter((b) => b.id === "reading-solve-read" && !b.freed).at(-1);
