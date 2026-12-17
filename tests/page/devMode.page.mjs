@@ -6,7 +6,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { JSDOM } from "jsdom";
 
-import { ROOT as dir, RUNS } from "../helpers.mjs";
+import { ROOT as dir, RUNS, signInForTests } from "../helpers.mjs";
 const devOn = (process.argv[2] ?? "on") === "on";
 const html = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
 const dom = new JSDOM(html, { url: devOn ? "http://localhost:3000/?dev=1" : "http://localhost:3000/?dev=0", pretendToBeVisual: true });
@@ -24,6 +24,7 @@ console.log = (...a) => { if (a[0] !== "response:") origLog(...a); };
 const load = (p) => import(pathToFileURL(path.join(dir, p)).href);
 await load("js/main.js");
 await new Promise((r) => setTimeout(r, 10));
+await signInForTests();
 const { state } = await load("js/state.js");
 const $$ = (sel) => [...document.querySelectorAll(sel)];
 const devButtons = () => $$("#flow .btn-dev");

@@ -30,6 +30,7 @@ import { renderConceptPicker } from "./views/conceptPicker.js";
 import { renderFlow } from "./views/flowView.js";
 import { rememberFocus, restoreFocus } from "./views/focus.js";
 import { getConcept, listConcepts } from "./core/conceptRegistry.js";
+import { renderSignIn } from "./views/signIn.js";
 
 
 const MAX_ATTEMPTS = 100;
@@ -152,7 +153,7 @@ function startFlow() {
   const scenario = getScenario(concept.id, interest, values.variant);
   const settings = FORMAT_OVERRIDE ? { representFormat: FORMAT_OVERRIDE } : undefined;
   setState({ flowRun: createRun(concept.flow, concept, params, { scenario, values, settings }), step: 0 });
-  record([startEntry(state.flowRun, { concept: concept.id, interest, params })]);
+  record([startEntry(state.flowRun, { concept: concept.id, interest, params, session: state.session })]);
 }
 
 // Keep every answer, hint request, revealed answer and skip in the log (future research data)
@@ -256,7 +257,14 @@ function onCustomInterest(text) {
   newScenario();
 }
 
-async function init() {
+// Called once the student has signed in (js/views/signIn.js). Everything the app
+// needs state-wise (concept, interest, scenario) is set up fresh here.
+async function startApp(session) {
+  setState({ session }); // class code + student code; research-log context, nothing sensitive
+
+  setVisible("sign-in-screen", false);
+  document.getElementById("app")?.removeAttribute("hidden");
+
   try {
     await initGraphing();
   } catch (err) {
@@ -266,15 +274,19 @@ async function init() {
   setState({ concept: getConcept("linear-equation") }); // opens on the guided linear flow
 
   document.getElementById("new-scenario-btn")?.addEventListener("click", newScenario);
-  
+
   const graphBtn = document.getElementById("graph-mode-btn");
   graphBtn?.addEventListener("click", () => {
     setState({ graphInteractive: !state.graphInteractive });
     graphBtn.textContent = state.graphInteractive ? "Lock the graph" : "Explore the graph";
     refreshAll(); // redraws the graph with everything it needs (labels, highlighted point)
   });
-  
+
   onInterestChosen(interests[0].id); // start with the first interest so the page isn't empty
+}
+
+function init() {
+  renderSignIn(startApp);
 }
 
 init();

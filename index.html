@@ -46,6 +46,12 @@
   <link rel="stylesheet" href="css/components.css">
 </head>
 <body>
+  <!-- Gate in front of the app: a class code + a student code (js/views/signIn.js).
+       Hidden once signed in; js/main.js un-hides the rest of the page. -->
+  <section id="sign-in-screen" class="signin-screen" aria-label="Sign in"></section>
+
+  <!-- The app itself, hidden until signed in (js/main.js un-hides this on success). -->
+  <div id="app" hidden>
   <header class="site-header">
     <h1>Personalized Algebra Tutor</h1>
     <p class="subtitle">Learn math through a story about something you care about.</p>
@@ -91,6 +97,7 @@
       <button id="new-scenario-btn" class="btn" type="button">New scenario</button>
     </div>
   </main>
+  </div>
 
   <!-- Entry point of the app. type="module" enables import/export. -->
   <script type="module" src="js/main.js"></script>

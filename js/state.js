@@ -12,6 +12,7 @@
   and should only READ it, never change it directly.
 */
 export const state = {
+  session: null,   // { classCode, studentCode } once signed in (js/authClient.js), else null
   concept: null,   // the concept module (e.g. linear equation)
   interest: null,  // e.g. "sports"
   params: null,    // e.g. { m: 3, b: 12, xMin: 0, xMax: 10 }

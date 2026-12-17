@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { ROOT, load } from "../helpers.mjs";
+import { ROOT, load, signInForTests } from "../helpers.mjs";
 
 const errors = [];
 const virtualConsole = new VirtualConsole();
@@ -36,6 +36,7 @@ console.log = (...a) => { if (a[0] !== "response:") origLog(...a); };
 
 await load("js/main.js");
 await new Promise((r) => setTimeout(r, 10));
+await signInForTests();
 const { state } = await load("js/state.js");
 const { default: quadratic } = await load("js/concepts/algebra/quadratic.js");
 const { getScenario } = await load("js/data/sampleScenarios.js");

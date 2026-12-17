@@ -749,3 +749,203 @@
     color: var(--color-muted);
   }
 }
+
+/* ---------- Mascot (sign-in screen + formula helper button; js/views/mascot.js) ---------- */
+.mascot {
+  width: 100px;
+  height: 100px;
+  display: inline-block;
+}
+.mascot-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mascot-shadow {
+  fill: rgba(60, 48, 20, 0.15);
+}
+.mascot-body {
+  fill: var(--color-sticky);
+  stroke: var(--color-sticky-edge);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.mascot-eye {
+  fill: var(--color-text);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.15s ease;
+}
+.mascot-mouth {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.15s ease;
+}
+.mascot-cheek {
+  fill: var(--color-orange-soft);
+  opacity: 0.8;
+}
+.mascot-hand {
+  fill: var(--color-sticky);
+  stroke: var(--color-sticky-edge);
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+/* covering: hands slide up over the eyes (typing something private) */
+.mascot.is-covering .mascot-hand {
+  opacity: 1;
+}
+.mascot.is-covering .mascot-hand.left {
+  transform: translate(20px, -10px);
+}
+.mascot.is-covering .mascot-hand.right {
+  transform: translate(-20px, -10px);
+}
+.mascot.is-covering .mascot-eye {
+  transform: scaleY(0.1);
+}
+
+/* happy: eyes squeezed shut, big smile (a little jump is added below, motion allowing) */
+.mascot.is-happy .mascot-eye {
+  transform: scaleY(0.15);
+}
+.mascot.is-happy .mascot-mouth {
+  transform: scaleY(1.3);
+}
+
+/* shrug: one hand up, eyes narrow, a tilted body (something went wrong) */
+.mascot.is-shrug .mascot-eye {
+  transform: scaleY(0.5);
+}
+.mascot.is-shrug .mascot-hand.right {
+  opacity: 1;
+  transform: translate(-6px, -26px) rotate(-20deg);
+}
+.mascot.is-shrug .mascot-body {
+  transform: rotate(-4deg);
+}
+.mascot.is-shrug .mascot-mouth {
+  transform: scaleY(0.4) translateY(4px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascot.is-idle .mascot-eye {
+    animation: mascot-blink 5s ease-in-out infinite;
+  }
+  .mascot.is-idle .mascot-eye.right {
+    animation-delay: 0.1s;
+  }
+  .mascot.is-idle .mascot-body {
+    animation: mascot-wiggle 7s ease-in-out infinite;
+  }
+  .mascot.is-happy {
+    animation: mascot-jump 0.5s ease-out;
+  }
+  .mascot.is-shrug .mascot-body {
+    animation: mascot-shrug-shake 0.4s ease-in-out;
+  }
+}
+@keyframes mascot-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
+}
+@keyframes mascot-wiggle {
+  0%, 85%, 100% { transform: rotate(0deg); }
+  90% { transform: rotate(-3deg); }
+  94% { transform: rotate(3deg); }
+}
+@keyframes mascot-jump {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-14px); }
+  70% { transform: translateY(2px); }
+  100% { transform: translateY(0); }
+}
+@keyframes mascot-shrug-shake {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+
+/* ---------- Sign-in screen (js/views/signIn.js) ---------- */
+.signin-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space);
+  background: var(--color-paper);
+}
+.signin-screen[hidden] {
+  display: none;
+}
+.signin-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-paper);
+  padding: calc(var(--space) * 1.5);
+  max-width: 380px;
+  width: 100%;
+  text-align: center;
+}
+.signin-mascot {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.signin-card h2 {
+  margin: 0 0 4px;
+  font-family: var(--font-hand);
+  color: var(--color-ink-dark);
+}
+.signin-sub {
+  color: var(--color-muted);
+  font-size: 0.95rem;
+  margin: 0 0 var(--space);
+}
+.signin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+.signin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 700;
+  color: var(--color-text);
+  font-size: 0.9rem;
+}
+.signin-field input {
+  font: inherit;
+  font-weight: 400;
+  padding: 10px 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+.signin-field input:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 1px;
+}
+.signin-error {
+  min-height: 1.2em;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+.signin-error.is-error {
+  color: var(--color-red);
+  font-weight: 700;
+}

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { JSDOM } from "jsdom";
-import { ROOT, load } from "../helpers.mjs";
+import { ROOT, load, signInForTests } from "../helpers.mjs";
 
 const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
 const dom = new JSDOM(html, { url: "http://localhost:3000/", pretendToBeVisual: true });
@@ -21,6 +21,7 @@ const { default: linearFlow } = await load("js/flows/linearFlow.js");
 linearFlow.settings.representFormat = "choose";
 await load("js/main.js");
 await new Promise((r) => setTimeout(r, 10));
+await signInForTests();
 const { state } = await load("js/state.js");
 
 const $ = (s) => document.querySelector(s);

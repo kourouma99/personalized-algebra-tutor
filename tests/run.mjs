@@ -25,11 +25,13 @@ const jobs = real
       ["real/page.real.mjs", "?dev=1"],
     ]
   : [
+      ["logic/authClient.test.mjs"],
       ["logic/linear.test.mjs"],
       ["logic/exponential.test.mjs"],
       ["logic/quadratic.test.mjs"],
       ["logic/exponentRules.test.mjs"],
       ["logic/graphReading.test.mjs"],
+      ["page/signIn.page.mjs"],
       ...repeat(PAGE_RUNS, ["page/linear.page.mjs"]),
       ...repeat(PAGE_RUNS, ["page/exponential.page.mjs"]),
       ...repeat(PAGE_RUNS, ["page/quadratic.page.mjs"]),
