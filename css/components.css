@@ -1054,10 +1054,16 @@
 .formula-helper-panel:focus {
   outline: none;
 }
+/* The line and the close button sit side by side, each in their own column, so
+   the button always has its own space and never sits over the text. */
+.formula-helper-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 10px;
+}
 .formula-helper-close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
+  flex: none;
   background: none;
   border: none;
   font-size: 1rem;
@@ -1074,8 +1080,9 @@
   outline: none;
 }
 .formula-helper-line {
-  margin: 0 0 10px;
-  padding-right: 28px; /* room for the close button */
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
   font-style: italic;
   color: var(--color-muted);
 }

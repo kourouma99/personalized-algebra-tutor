@@ -78,9 +78,11 @@ function closePanel() {
   open = false;
   els.panel.hidden = true;
   els.button.setAttribute("aria-expanded", "false");
+  // Focus the button FIRST: its own "focus" listener would otherwise switch the
+  // mascot to "wave" and immediately cover up the salute set right after it.
+  els.button.focus();
   mascot.setMascotState("salute");
   later(() => mascot.setMascotState("idle"), 500);
-  els.button.focus();
   schedulePeek();
 }
 
@@ -158,15 +160,19 @@ function build() {
   panel.hidden = true;
   panel.tabIndex = -1;
 
+  // The line and the close button share a header row (flex, not overlapping text):
+  // the line wraps in its own column, the close button keeps its own fixed space.
+  const header = el("div", "formula-helper-header");
+  const line = el("p", "formula-helper-line");
   const closeBtn = el("button", "formula-helper-close", "Close ×");
   closeBtn.type = "button";
   closeBtn.setAttribute("aria-label", "Close");
   closeBtn.addEventListener("click", closePanel);
+  header.append(line, closeBtn);
 
-  const line = el("p", "formula-helper-line");
   const cards = el("div", "formula-helper-cards");
 
-  panel.append(closeBtn, line, cards);
+  panel.append(header, cards);
   panel.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closePanel();
   });
@@ -176,6 +182,11 @@ function build() {
 
   els = { root, button, panel, line, cards };
   schedulePeek();
+
+  // Click (or tap) anywhere outside the helper closes it, same as Escape
+  document.addEventListener("click", (event) => {
+    if (open && !els.root.contains(event.target)) closePanel();
+  });
 }
 
 /*

@@ -37,6 +37,10 @@ $$("#concept-picker button").find((b) => b.textContent === "Exponent Rules").cli
 assert.ok(!btn().closest(".formula-helper").hidden, "helper button shown once a flow is running");
 assert.equal(panel().hidden, true, "panel starts closed");
 assert.equal(btn().getAttribute("aria-expanded"), "false");
+assert.ok(
+  $(".formula-helper-header").contains($(".formula-helper-line")) && $(".formula-helper-header").contains($(".formula-helper-close")),
+  "the line and close button share a header row, not one laid over the other"
+);
 
 // Explore (step 0): only the safe "exponent-notation" card, never the rule
 btn().click();
@@ -52,6 +56,18 @@ const esc = new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }
 panel().dispatchEvent(esc);
 assert.equal(panel().hidden, true, "Escape closes the panel");
 assert.equal(document.activeElement, btn(), "focus returns to the button");
+
+// Clicking inside the panel (e.g. a card) does not close it
+btn().click();
+assert.equal(panel().hidden, false, "reopened");
+$(".formula-card").dispatchEvent(new window.Event("click", { bubbles: true }));
+assert.equal(panel().hidden, false, "a click inside the panel does not close it");
+
+// A click anywhere outside the helper closes it, same salute as any other close
+document.querySelector("h1").dispatchEvent(new window.Event("click", { bubbles: true }));
+assert.equal(panel().hidden, true, "click outside closes the panel");
+assert.equal(btn().getAttribute("aria-expanded"), "false");
+assert.equal($(".formula-helper .mascot").dataset.state, "salute", "the closing salute still plays");
 
 // Notice (now includes Represent): still only exponent-notation, never the rule
 jumpTo("Notice");
