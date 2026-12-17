@@ -28,7 +28,7 @@
   have a `contrast` story (two separate amounts added); there is a plain fallback.
 */
 
-import { choiceItem, numberItem, fill, shuffle, range } from "./flowHelpers.js";
+import { choiceItem, numberItem, pairItem, fill, shuffle, range } from "./flowHelpers.js";
 import { ruleName, resultExponent, expressionLatex, writtenOutLatex } from "../concepts/algebra/exponentMath.js";
 
 // Small examples for the Notice table: [base, m, n]. m ≠ n, and never m = n = 2,
@@ -388,22 +388,24 @@ export default {
     }
 
     // ---- 5. Explain ----
-    const whyOptions = {
-      product: [
-        { key: "right", text: "Each exponent counts how many times the base is multiplied. Multiplying the two powers puts the two counts together, so you add them." },
-        { key: "multiply", text: "Each exponent counts factors, so multiplying the powers means multiplying the exponents." },
-        { key: "keep", text: "The bigger exponent already includes the smaller one, so you keep the bigger one." },
-      ],
-      quotient: [
-        { key: "right", text: "Each exponent counts how many times the base is multiplied. Dividing cancels one factor on top for every factor on the bottom, so you subtract the counts." },
-        { key: "add", text: "Dividing by the base adds one more factor each time, so you add the counts." },
-        { key: "reversed", text: "You subtract the bottom exponent from the top one, and the order doesn't matter." },
-      ],
-      power: [
-        { key: "right", text: tex("(a^{m})^{n}") + " means " + tex("n") + " groups with " + tex("m") + " factors in each group, so there are " + tex("m \\cdot n") + " factors in all." },
-        { key: "add", text: "Both exponents count the same factors, so you add the counts." },
-        { key: "partial", text: "The inner exponent is already counted, so only the outer exponent changes the answer." },
-      ],
+    // Fill-in-the-blank, tied to the actual m and n: counting factors is why the rule
+    // works, so the student fills in the same arithmetic the rule does (+, -, or ×).
+    const explainFill = {
+      product: {
+        prompt: `Explain why you add the exponents in \\(${here}\\): it is multiplied by ${B}, ${m} times then ${n} more times. Fill in the blank:`,
+        parts: ["", "+", "="],
+        after: " times in all",
+      },
+      quotient: {
+        prompt: `Explain why you subtract the exponents in \\(${here}\\): it starts with ${m} factors of ${B}, and ${n} of them are divided out. Fill in the blank:`,
+        parts: ["", "-", "="],
+        after: " factors remain",
+      },
+      power: {
+        prompt: `Explain why you multiply the exponents in \\(${here}\\): that's ${n} groups of ${m} factors of ${B}. Fill in the blank:`,
+        parts: ["", "\\times", "="],
+        after: " factors in all",
+      },
     }[rule];
     const explain = {
       id: "explain",
@@ -411,20 +413,21 @@ export default {
       show: ["story", "formula", "forms"],
       requires: { formula: "notice", forms: "notice" },
       items: [
-        choiceItem({
+        pairItem({
           id: "explain-why",
-          prompt: `Why do you ${ruleWord} the exponents in ${tex(here)}?`,
-          options: [...whyOptions, { key: "sum", text: `Because ${tex(sumTrap(3, 4))}.` }],
-          correctKey: "right",
+          prompt: explainFill.prompt,
+          parts: explainFill.parts,
+          after: explainFill.after,
+          partLabels: ["first exponent", "second exponent", "total"],
+          answers: [m, n, answer],
           hints: [
-            `Write ${tex(here)} out as factors. What does each exponent count?`,
+            `Write \\(${here}\\) out as factors. What does each exponent count?`,
             rule === "product"
               ? "Multiplying the two powers means all the factors are multiplied together. Count them in all."
               : rule === "quotient"
                 ? "Each factor on the bottom cancels one factor on the top. Count what is left."
                 : "The inner power is repeated, as many times as the outer exponent says. Count all the factors.",
           ],
-          rng,
         }),
         choiceItem({
           id: "explain-contrast",

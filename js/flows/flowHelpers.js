@@ -63,6 +63,33 @@ export function numberItem({ id, prompt, answer, hints, answerText, tolerance, .
   };
 }
 
+/*
+  A fill-in-the-blank sentence with several numeric boxes ("pair" type, generalized to
+  any number of blanks): `parts` is the short math fragment before each box (e.g.
+  ["m =", "+", "="]), `after` (optional) is text after the last box. Every box is
+  compared, in order, to `answers`. Unreadable unless every box is a number (not counted).
+  `partLabels` names each box for screen readers; without it, boxes are "Answer 1", "Answer 2", ...
+*/
+export function pairItem({ id, prompt, parts, after, answers, hints, tolerance, partLabels, ...rest }) {
+  return {
+    id,
+    type: "pair",
+    prompt,
+    parts,
+    after,
+    partLabels: partLabels ?? answers.map((_, i) => `Answer ${i + 1}`),
+    check: (raw) => {
+      const values = (raw ?? []).map(parseNumber);
+      if (values.length !== answers.length || values.some((v) => v === null)) return null;
+      return values.every((v, i) => numbersMatch(v, answers[i], tolerance));
+    },
+    autoAnswer: answers.map(String), // dev mode only
+    answerText: answers.map((a) => `\\(${a}\\)`).join(", "),
+    hints,
+    ...rest,
+  };
+}
+
 // The known row closest to x (ties go to the smaller x). Rows are { x, y }.
 export function nearestRow(rows, x) {
   let best = null;

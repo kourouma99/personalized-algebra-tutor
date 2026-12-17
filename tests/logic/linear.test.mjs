@@ -143,9 +143,10 @@ for (let run = 0; run < RUNS; run++) {
   }
   solveXs.set(solve.qx, (solveXs.get(solve.qx) ?? 0) + 1);
 
-  // Explain
+  // Explain: m stays a multiple-choice "why" question; b is a fill-in-the-blank
+  // tied to the actual number (checked from code)
   ok(items["explain-m"].check("correct") && !items["explain-m"].check("start"), "explain m");
-  ok(items["explain-b"].check("correct") && !items["explain-b"].check("slope"), "explain b");
+  ok(items["explain-b"].check(String(params.b)) === true && items["explain-b"].check(String(params.b + 1)) === false, "explain b");
 
   // Transfer: whole numbers, fraction, decimal within 0.01
   ok(items["transfer-f-2"].check(String(y(2))) && items["transfer-f-12"].check(String(y(12))), "f(2), f(12)");

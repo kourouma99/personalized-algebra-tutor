@@ -84,7 +84,9 @@ for (let n = 0; n < RUNS; n++) {
   ok(steps[3].requires.formula === "represent" && steps[3].referenceTable === "notice-table", "solve hides formula until represent done");
 
   // Explain
-  ok(items["explain-a"].check("correct") && !items["explain-a"].check("factor"), "explain a");
+  // a is a fill-in-the-blank tied to the actual number (checked from code); b stays
+  // a multiple-choice "why" question
+  ok(items["explain-a"].check(String(a)) === true && items["explain-a"].check(String(a + 1)) === false, "explain a");
   ok(items["explain-b"].check("correct") && !items["explain-b"].check("adds"), "explain b");
   if (scenario) ok(items["explain-b"].options.some((o) => o.text.includes(scenario.labels.y.toLowerCase())), "explain uses story labels");
 

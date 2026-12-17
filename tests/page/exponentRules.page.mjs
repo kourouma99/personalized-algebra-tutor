@@ -167,12 +167,15 @@ async function walk(targetRule, interestIndex) {
   type([reverse.answer]);
   nav("Next").click();
 
-  // 4. Explain
-  assert.equal($$("#flow .flow-choices button").length, 4);
-  assert.ok($$("#flow .flow-choices button").some((b) => b.textContent.includes("x^{3} + x^{4} = x^{7}")), "sum trap option in Explain");
-  pickKey("explain-why", "sum");
+  // 4. Explain: explain-why is a fill-in-the-blank tied to m and n (checked from
+  // code); explain-contrast (the sum trap) stays a multiple-choice question
+  const why = item("explain-why");
+  assert.equal(why.type, "pair", "explain-why has three blanks, not multiple choice");
+  const wrongBlanks = [...why.autoAnswer];
+  wrongBlanks[2] = String(Number(wrongBlanks[2]) + 1);
+  type(wrongBlanks);
   assertLine(lastFeedback(), wrongLines);
-  pick("explain-why", true);
+  type(why.autoAnswer);
   pickKey("explain-contrast", "can");
   assertLine(lastFeedback(), wrongLines);
   pick("explain-contrast", true);

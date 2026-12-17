@@ -93,8 +93,10 @@ for (let n = 0; n < RUNS; n++) {
   ok(steps[3].graphHighlight.x === solve.answer && steps[3].graphHighlight.y === solve.target, "answer highlighted");
 
   // 5. Explain: h and k, using the story's labels
+  // h stays a multiple-choice "why" question; k is a fill-in-the-blank tied to the
+  // actual number (checked from code)
   ok(items["explain-h"].check("correct") && !items["explain-h"].check("k-meaning"), "explain h");
-  ok(items["explain-k"].check("correct") && !items["explain-k"].check("h-meaning"), "explain k");
+  ok(items["explain-k"].check(String(k)) === true && items["explain-k"].check(String(k + 1)) === false, "explain k");
   if (scenario) ok(items["explain-h"].options.some((o) => o.text.includes(scenario.units.x)), "explain uses story units");
 
   // 6. Transfer: f(0) (or f(1) when h = 2), f(h + 2), f(h - 2), and why they are equal

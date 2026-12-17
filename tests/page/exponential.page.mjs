@@ -141,10 +141,10 @@ assertLine(lastFeedback(), LINES.correct);
 origLog("exp reading:", $$("#flow .flow-prompt").at(-1).textContent, "answer", y(read.readX).toFixed(2), "step", read.yStep);
 nav("Next").click();
 
-// 5. Explain
-pick("explain-a", false);
+// 5. Explain: a is a fill-in-the-blank tied to the real number; b stays multiple choice
+type([a + 1]);
 assertLine(lastFeedback(), wrongLines);
-pick("explain-a", true);
+type([a]);
 pick("explain-b", true);
 nav("Next").click();
 

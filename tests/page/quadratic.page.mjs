@@ -137,10 +137,12 @@ type([(y(read.readX) + read.yStep * 0.3).toFixed(2)]);
 assertLine(lastFeedback(), LINES.correct);
 nav("Next").click();
 
-// 5. Explain
+// 5. Explain: h stays multiple choice; k is a fill-in-the-blank tied to the real number
 pick("explain-h", false);
 pick("explain-h", true);
-pick("explain-k", true);
+type([k + 1]);
+assertLine(lastFeedback(), wrongLines);
+type([k]);
 nav("Next").click();
 
 // 6. Transfer

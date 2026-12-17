@@ -185,11 +185,13 @@ for (let n = 0; n < RUNS; n++) {
   }
   ok(items["solve-big"].prompt.includes(`${B}^{`), "solve uses the story's base");
 
-  // 5. Explain: the sum trap is an option, and the contrast has its own question
+  // 5. Explain: a fill-in-the-blank tied to the actual m, n (checked from code); the
+  // sum trap stays a multiple-choice question of its own (explain-contrast)
   const why = items["explain-why"];
-  ok(why.options.length === 4 && why.check("right") && ["sum"].every((k) => !why.check(k)), "explain-why");
-  ok(why.options.some((o) => o.key === "sum" && o.text.includes("x^{3} + x^{4} = x^{7}")), "sum trap option in Explain");
-  ok(why.options.filter((o) => why.check(o.key)).length === 1, "one right explanation");
+  ok(why.type === "pair" && why.partLabels.length === 3, "explain-why: three blanks");
+  ok(why.check([String(m), String(nn), String(answer)]) === true, "explain-why right answer");
+  ok(why.check([String(m), String(nn), String(answer + 1)]) === false, "explain-why wrong total");
+  ok(why.check([String(m), String(nn)]) === null, "explain-why missing blank not counted");
   const contrastWhy = items["explain-contrast"];
   ok(contrastWhy.check("right") && !contrastWhy.check("can") && contrastWhy.options.length === 4, "explain-contrast");
   ok(contrastWhy.prompt.includes(`${B}^{${m}} + ${B}^{${nn}}`) && !/\{[a-z]+\}/.test(contrastWhy.prompt), "contrast story shown again");

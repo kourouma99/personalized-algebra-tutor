@@ -274,7 +274,8 @@ function renderPair(item, progress, run, handlers, step) {
   const inputs = item.parts.map((part, i) => {
     const label = el("span");
     renderMath(label, part);
-    const input = numberInput(i === 0 ? "Number in front of x" : "Number added", last[i] ?? "");
+    const ariaLabel = item.partLabels?.[i] ?? (i === 0 ? "Number in front of x" : "Number added");
+    const input = numberInput(ariaLabel, last[i] ?? "");
     keyed(input, `input:${item.id}:${i}`);
     input.disabled = locked;
     if (progress.done) input.dataset.done = "true";
