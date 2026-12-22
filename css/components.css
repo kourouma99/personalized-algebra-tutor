@@ -218,6 +218,12 @@
   margin-top: 8px;
   font-weight: 700;
 }
+#scenario .scenario-variables {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--color-muted);
+}
 /* In the guided worksheet the story stays pinned at the top while working */
 .container:has(> #flow:not([hidden])) > #scenario {
   position: sticky;
