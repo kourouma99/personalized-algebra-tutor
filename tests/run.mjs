@@ -30,6 +30,7 @@ const jobs = real
       ["logic/exponential.test.mjs"],
       ["logic/quadratic.test.mjs"],
       ["logic/exponentRules.test.mjs"],
+      ["logic/researchLog.test.mjs"],
       ["logic/graphReading.test.mjs"],
       ["page/signIn.page.mjs"],
       ["page/formulaHelper.page.mjs"],
@@ -38,6 +39,8 @@ const jobs = real
       ...repeat(PAGE_RUNS, ["page/quadratic.page.mjs"]),
       ...repeat(PAGE_RUNS, ["page/exponentRules.page.mjs"]),
       ["page/focus.page.mjs"],
+      ["page/researchLog.page.mjs"],
+      ["page/researchLog.page.mjs", "dev"],
       ["page/devMode.page.mjs", "on"],
       ["page/devMode.page.mjs", "off"],
     ];

@@ -1158,3 +1158,23 @@
     height: 56px;
   }
 }
+
+/* ---------- Signed-in bar (views/userBar.js) ---------- */
+.user-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+.user-who {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+.research-tools {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -198,7 +198,7 @@ async function walk(targetRule, interestIndex) {
   assert.ok($(".flow-complete h3"), "Worksheet complete");
   const log = state.responses.filter((r) => r.type === "answer");
   assert.ok(log.length >= 30 && log.some((r) => r.item === "represent-rule" && r.correct === false), "answers logged, including the typed rule");
-  assert.ok(state.responses.some((r) => r.type === "hint") && state.responses[0].type === "start", "hints and the start are logged");
+  assert.ok(state.responses.some((r) => r.type === "hint") && state.responses[0].type === "new_scenario", "hints and the new scenario are logged");
 }
 
 await walk(0, 2);

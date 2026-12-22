@@ -15,7 +15,8 @@
   the redraws every answer triggers) and only updates content afterwards.
 
   Draws into #formula-helper in index.html. Calls handlers.onOpen(stepId) each time
-  the panel is opened, so main.js can log it (research data).
+  the panel is opened and handlers.onClose(stepId) each time it is closed, so main.js
+  can log both (research data, via core/researchLog.js logHelper()).
 */
 
 import { createMascot } from "./mascot.js";
@@ -78,6 +79,7 @@ function closePanel() {
   open = false;
   els.panel.hidden = true;
   els.button.setAttribute("aria-expanded", "false");
+  handlersRef?.onClose?.(currentStepId);
   // Focus the button FIRST: its own "focus" listener would otherwise switch the
   // mascot to "wave" and immediately cover up the salute set right after it.
   els.button.focus();

@@ -34,4 +34,8 @@ const { session } = signIn(" demo ", " math - 4821 ");
 ok(session.classCode === "DEMO" && session.studentCode === "MATH-4821", "session carries normalized codes");
 ok(Object.keys(session).sort().join() === "classCode,studentCode", "no extra fields (no email, name, or password)");
 
+ok(signIn("teacher", "tch-1234").session.teacher === true, "the TEACHER class code marks a teacher session");
+ok(!("teacher" in signIn("demo", "math-4821").session), "students are never teachers");
+ok(signIn("teacher", "bad").reason === "student", "a teacher still needs a valid code shape");
+
 console.log(`\nAll ${checks} authClient checks passed.`);

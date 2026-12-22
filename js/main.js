@@ -13,6 +13,8 @@ import {
   markVisited,
   stepStatus,
   startEntry,
+  isItemDone,
+  visibleItems,
   autoAnswerFor,
   visibleRepresentations,
   graphHighlightFor,
@@ -30,7 +32,9 @@ import { renderConceptPicker } from "./views/conceptPicker.js";
 import { renderFlow } from "./views/flowView.js";
 import { rememberFocus, restoreFocus } from "./views/focus.js";
 import { getConcept, listConcepts } from "./core/conceptRegistry.js";
+import * as researchLog from "./core/researchLog.js";
 import { renderSignIn } from "./views/signIn.js";
+import { renderUserBar } from "./views/userBar.js";
 import { updateFormulaHelper } from "./views/formulaHelper.js";
 
 
@@ -96,15 +100,15 @@ function refreshAll() {
 
   if (state.flowRun) refreshFlow();
   else refreshAllAtOnce();
-  updateFormulaHelper(state, { onOpen: onFormulaHelperOpen });
+  updateFormulaHelper(state, { onOpen: onFormulaHelperOpen, onClose: onFormulaHelperClose });
   restoreFocus(focus);
+  researchLog.sync(); // what is on screen now is what the clocks time from here
 }
 
-// Research data: one log entry each time the student opens the formula helper, with
-// which step it was opened on
-function onFormulaHelperOpen(stepId) {
-  record([{ type: "helper-open", step: stepId, time: new Date().toISOString() }]);
-}
+// Research data: one log entry each time the student opens or closes the formula helper
+// (the entry carries the step it happened on)
+const onFormulaHelperOpen = () => researchLog.logHelper("formula", true);
+const onFormulaHelperClose = () => researchLog.logHelper("formula", false);
 
 // Concepts without a flow (exponential, quadratic): everything at once, as before
 function refreshAllAtOnce() {
@@ -144,32 +148,36 @@ function refreshFlow() {
   // e.g. after the Solve answer: mark that point and switch to the graph-reading view
   if (has("graph")) renderGraph(state, labels, { highlight: graphHighlightFor(state.flowRun, state.step) });
   renderFlow(state, {
-    onAnswer, onAnswers, onHint, onReveal, onSkip, onNext, onBack,
-    onNewScenario: newScenario, // the button on the "Worksheet complete!" card
+    onAnswer, onAnswers, onHint, onReveal, onSkip, onBack,
+    onNext: () => onNext("next"),
+    onNewScenario: () => newScenario("complete_card"), // the button on the "Worksheet complete!" card
     ...(DEV && { onAutoAnswer }), // the view shows Auto-answer buttons only when this exists
   });
 }
 
 // Build a fresh worksheet for the current params (or clear it for concepts without a flow)
-function startFlow() {
+function startFlow(reason) {
   const { concept, params, interest } = state;
   if (!concept.flow) {
     setState({ flowRun: null, step: 0 });
+    record([{ type: "new_scenario", reason, concept: concept.id, interest, params }]);
     return;
   }
   const values = concept.storyValues ? concept.storyValues(params) : params;
   const scenario = getScenario(concept.id, interest, values.variant);
   const settings = FORMAT_OVERRIDE ? { representFormat: FORMAT_OVERRIDE } : undefined;
   setState({ flowRun: createRun(concept.flow, concept, params, { scenario, values, settings }), step: 0 });
-  record([startEntry(state.flowRun, { concept: concept.id, interest, params, session: state.session })]);
+  record([startEntry(state.flowRun, { concept: concept.id, interest, params, reason })]);
 }
 
-// Keep every answer, hint request, revealed answer and skip in the log (future research data)
+// Keep every answer, hint request, revealed answer and skip in the research log
+// (core/researchLog.js adds the session, codes, timing and the rest of the context)
 function record(entries) {
   for (const entry of entries) {
     if (!entry) continue;
-    state.responses.push(entry);
-    console.log("response:", entry);
+    const stored = researchLog.log(entry);
+    state.responses.push(stored);
+    console.log("response:", stored);
   }
 }
 
@@ -185,7 +193,7 @@ function onAnswers(pairs) {
 }
 
 // Dev mode only: submit the correct answer for an item (all open cells, for a table).
-// Logged with dev: true so test runs can be filtered out of research data.
+// Logged with auto: true (and every entry has dev: true in dev mode) so test runs can be filtered out.
 function onAutoAnswer(itemIds) {
   if (!DEV) return;
   const run = state.flowRun;
@@ -198,7 +206,7 @@ function onAutoAnswer(itemIds) {
   const entries = items[0].group
     ? submitGroup(run, state.step, pairs).entries
     : pairs.map(([id, answer]) => submitAnswer(run, state.step, id, answer).entry);
-  record(entries.filter(Boolean).map((entry) => ({ ...entry, dev: true })));
+  record(entries.filter(Boolean).map((entry) => ({ ...entry, auto: true })));
   refreshAll();
 }
 
@@ -213,32 +221,43 @@ function onReveal(itemId) {
 }
 
 // Jump to a step (Next, Back, or a click in the step bar)
-function goToStep(index) {
+function goToStep(index, method = "step_bar") {
   const run = state.flowRun;
   if (!run || index < 0 || index >= run.steps.length) return;
+  if (index !== state.step) {
+    // logged before the move, so the entry's step and time belong to the step being left
+    researchLog.log({
+      type: "step_nav",
+      method,
+      fromStep: run.steps[state.step].id,
+      toStep: run.steps[index].id,
+      fromIndex: state.step,
+      toIndex: index,
+    });
+  }
   markVisited(run, index);
   setState({ step: index });
   refreshAll();
 }
 
-function onNext() {
+function onNext(method = "next") {
   if (!canMoveOn(state.flowRun, state.step)) return;
-  goToStep(nextStep(state.step));
+  goToStep(nextStep(state.step), method);
   document.getElementById("step-sequence")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function onBack() {
-  goToStep(previousStep(state.step));
+  goToStep(previousStep(state.step), "back");
 }
 
 // "Skip for now": mark the step and move on (on the last step, just mark it)
 function onSkip() {
   record([skipStep(state.flowRun, state.step).entry]);
-  if (state.step < state.flowRun.steps.length - 1) onNext();
+  if (state.step < state.flowRun.steps.length - 1) onNext("skip");
   else refreshAll();
 }
 
-function newScenario() {
+function newScenario(reason = "button") {
   if (!state.concept) return;
   try {
     setState({ params: generateValidParams(state.concept) });
@@ -246,54 +265,134 @@ function newScenario() {
     console.error(err);
     return;
   }
-  startFlow(); // a new scenario (or concept, or interest) always starts again at step 1
+  startFlow(reason); // a new scenario (or concept, or interest) always starts again at step 1
   refreshAll();
 }
 
-function onInterestChosen(interestId) {
+function onInterestChosen(interestId, reason = "interest") {
+  const from = state.interest;
   setState({ interest: interestId });
-  newScenario();
+  if (reason !== "initial") researchLog.log({ type: "interest_change", from: shortText(from), to: shortText(interestId), custom: false });
+  newScenario(reason);
 }
 
 function onConceptChosen(conceptId) {
+  const from = state.concept?.id ?? null;
   setState({ concept: getConcept(conceptId) });
-  newScenario();
+  researchLog.log({ type: "concept_change", from, to: conceptId });
+  newScenario("concept");
 }
 
 function onCustomInterest(text) {
+  const from = state.interest;
   setState({ interest: text });
-  newScenario();
+  researchLog.log({ type: "interest_change", from: shortText(from), to: shortText(text), custom: true });
+  newScenario("interest");
+}
+
+// Typed text kept short (it is a custom interest, and could be anything)
+function shortText(value) {
+  return value === null || value === undefined ? null : String(value).slice(0, 80);
+}
+
+// What is on screen, for the context of every research log entry (core/researchLog.js)
+function describeScreen() {
+  const { concept, interest, params, flowRun, step } = state;
+  const values = concept && params && concept.storyValues ? concept.storyValues(params) : params;
+  const open = flowRun ? visibleItems(flowRun, step).filter((it) => !isItemDone(flowRun, it.id)) : [];
+  return {
+    concept: concept?.id ?? null,
+    interest: shortText(interest),
+    customInterest: Boolean(interest) && !interests.some((i) => i.id === interest),
+    variant: values?.variant ?? null,
+    representFormat: flowRun?.steps[0]?.logFields?.representFormat ?? null,
+    stepIndex: flowRun ? step : null,
+    step: flowRun?.steps[step]?.id ?? null,
+    activeItems: open.map((it) => it.id),
+  };
 }
 
 // Called once the student has signed in (js/views/signIn.js). Everything the app
 // needs state-wise (concept, interest, scenario) is set up fresh here.
+// Downloads the research log as CSV (opens in Excel) and JSON, with today's date in the file names
+function exportResearchLog() {
+  researchLog.flush();
+  const day = new Date().toISOString().slice(0, 10);
+  download(`research-log-${day}.csv`, researchLog.exportCsv(), "text/csv;charset=utf-8");
+  download(`research-log-${day}.json`, researchLog.exportJson(), "application/json");
+}
+
+function download(filename, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+let wired = false; // the page's buttons are hooked up (done on the first sign-in only)
+
+// "Sign out": ends the research session and goes back to the sign-in screen,
+// so the next student starts a fresh session
+function signOutNow() {
+  researchLog.endSession("sign_out");
+  setState({ session: null });
+  renderUserBar({ session: null });
+  setVisible("app", false);
+  setVisible("sign-in-screen", true);
+  renderSignIn(startApp);
+  document.querySelector('#sign-in-screen [aria-label="Class code"]')?.focus();
+}
+
 async function startApp(session) {
-  setState({ session }); // class code + student code; research-log context, nothing sensitive
+  setState({ session, responses: [] }); // class code + student code; nothing sensitive
+
+  // The research session starts at sign-in. Its class and student codes are the ones typed there.
+  researchLog.setContext(describeScreen);
+  researchLog.setParticipant(session);
+  researchLog.startSession({ dev: DEV });
 
   setVisible("sign-in-screen", false);
   document.getElementById("app")?.removeAttribute("hidden");
-
-  try {
-    await initGraphing();
-  } catch (err) {
-    console.warn("Graphing unavailable, continuing without graphs:", err.message);
-  }
-
-  setState({ concept: getConcept("linear-equation") }); // opens on the guided linear flow
-
-  document.getElementById("new-scenario-btn")?.addEventListener("click", newScenario);
-
-  const graphBtn = document.getElementById("graph-mode-btn");
-  graphBtn?.addEventListener("click", () => {
-    setState({ graphInteractive: !state.graphInteractive });
-    graphBtn.textContent = state.graphInteractive ? "Lock the graph" : "Explore the graph";
-    refreshAll(); // redraws the graph with everything it needs (labels, highlighted point)
+  renderUserBar({
+    session,
+    onSignOut: signOutNow,
+    // the research export is for developers (?dev=1) and teacher codes only, never students
+    researchTools: DEV || session.teacher ? { count: () => researchLog.entries().length, onExport: exportResearchLog, onClear: () => researchLog.clearLog() } : null,
   });
 
-  onInterestChosen(interests[0].id); // start with the first interest so the page isn't empty
+  if (!wired) {
+    // once only: the next student to sign in uses the same page
+    wired = true;
+    try {
+      await initGraphing();
+    } catch (err) {
+      console.warn("Graphing unavailable, continuing without graphs:", err.message);
+    }
+
+    document.getElementById("new-scenario-btn")?.addEventListener("click", () => newScenario("button"));
+
+    const graphBtn = document.getElementById("graph-mode-btn");
+    graphBtn?.addEventListener("click", () => {
+      setState({ graphInteractive: !state.graphInteractive });
+      graphBtn.textContent = state.graphInteractive ? "Lock the graph" : "Explore the graph";
+      refreshAll(); // redraws the graph with everything it needs (labels, highlighted point)
+    });
+  }
+
+  // a fresh start for every student
+  setState({ concept: getConcept("linear-equation"), graphInteractive: false }); // opens on the guided linear flow
+  const graphBtn = document.getElementById("graph-mode-btn");
+  if (graphBtn) graphBtn.textContent = "Explore the graph";
+
+  onInterestChosen(interests[0].id, "initial"); // start with the first interest so the page isn't empty
 }
 
 function init() {
+  window.addEventListener("pagehide", () => researchLog.endSession("pagehide"));
   renderSignIn(startApp);
 }
 

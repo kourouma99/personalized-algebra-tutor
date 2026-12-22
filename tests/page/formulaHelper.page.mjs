@@ -49,13 +49,19 @@ assert.equal(btn().getAttribute("aria-expanded"), "true");
 assert.ok($(".formula-helper-line").textContent.length > 0, "a flavor line is shown");
 assert.equal($$(".formula-card").length, 1, "Explore: one card only");
 assert.match(cardIds()[0], /a\^\{?n\}?/, "the exponent-notation card, not the rule");
-assert.ok(state.responses.some((r) => r.type === "helper-open" && r.step === "explore"), "helper-open logged with the step id");
+// opens and closes go to the research log (core/researchLog.js logHelper), with the step they happened on
+const researchLog = await load("js/core/researchLog.js");
+const helperEvents = () => researchLog.entries().filter((e) => e.type.startsWith("helper_"));
+assert.ok(helperEvents().some((e) => e.type === "helper_open" && e.helper === "formula" && e.step === "explore"), "helper_open logged with the step id");
 
 // Close with Escape
 const esc = new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true });
 panel().dispatchEvent(esc);
 assert.equal(panel().hidden, true, "Escape closes the panel");
 assert.equal(document.activeElement, btn(), "focus returns to the button");
+assert.ok(helperEvents().some((e) => e.type === "helper_close" && e.helper === "formula" && e.step === "explore"), "helper_close logged");
+assert.deepEqual(helperEvents().map((e) => e.type), ["helper_open", "helper_close"], "one open, one close");
+assert.ok(helperEvents().every((e) => e.studentCode === "TEST-1234" && e.classCode === "DEMO" && e.sessionId), "with the session and the sign-in codes");
 
 // Clicking inside the panel (e.g. a card) does not close it
 btn().click();

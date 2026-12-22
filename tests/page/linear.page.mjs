@@ -8,7 +8,7 @@ import { JSDOM } from "jsdom";
 
 import { ROOT as dir, RUNS, signInForTests } from "../helpers.mjs";
 const html = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
-const dom = new JSDOM(html, { pretendToBeVisual: true });
+const dom = new JSDOM(html, { url: "http://localhost:3000/", pretendToBeVisual: true });
 const { window } = dom;
 globalThis.window = window;
 globalThis.document = window.document;
@@ -77,7 +77,7 @@ const { default: linearFlow } = await load("js/flows/linearFlow.js");
 const { LINES } = await load("js/views/feedbackText.js");
 // feedback wording is picked at random from a pool
 const assertLine = (text, pool, label = "feedback") => assert.ok(pool.includes(text), `${label}: "${text}"`);
-assert.equal(state.responses[0].type, "start", "start entry logged");
+assert.equal(state.responses[0].type, "new_scenario", "new_scenario entry logged");
 assert.ok(["write", "choose", "both"].includes(state.responses[0].representFormat), "start entry has the format");
 linearFlow.settings.representFormat = "both";
 document.getElementById("new-scenario-btn").click();
@@ -93,7 +93,7 @@ assert.ok(!$("#flow .flow-hint"), "no hint text until asked");
 helpButton("Need a hint?").click();
 assert.match($$("#flow .flow-hint")[0].textContent, /^Hint 1: /);
 const firstHint = logOf("hint").at(-1);
-assert.ok(firstHint.item === "explore-predict" && firstHint.attempts === 0, "hint before a try is logged (attempts 0)");
+assert.ok(firstHint.item === "explore-predict" && firstHint.attempt === 0, "hint before a try is logged (attempts 0)");
 pick("explore-predict", false);
 assertLine(feedback(), LINES.wrong);
 const wrongLine = feedback();
@@ -339,7 +339,7 @@ const picked = {};
 for (let i = 0; i < 60; i++) {
   document.getElementById("new-scenario-btn").click();
   const start = state.responses.at(-1);
-  assert.equal(start.type, "start");
+  assert.equal(start.type, "new_scenario");
   assert.equal(start.representFormat, state.flowRun.steps[2].format);
   picked[start.representFormat] = (picked[start.representFormat] ?? 0) + 1;
 }
@@ -349,7 +349,7 @@ assert.ok(state.responses.every((r) => r.representFormat), "every log entry has 
 
 // ---- Log ----
 const types = [...new Set(state.responses.map((r) => r.type))].sort().join();
-assert.equal(types, "answer,autofill,hint,reveal,skip,start");
+assert.equal(types, "answer,autofill,hint,new_scenario,reanswer,reveal,skip");
 origLog(`responses: ${state.responses.length} (${types})`);
 
 // ---- Other concepts unchanged ----

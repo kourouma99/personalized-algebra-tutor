@@ -196,9 +196,9 @@ export function autoAnswerFor(item) {
   return String(item.answer);
 }
 
-// A "start" log entry for a new run (extra: e.g. concept, interest, params)
+// A "new_scenario" log entry for a new run (extra: e.g. concept, interest, params, reason)
 export function startEntry(run, extra = {}) {
-  return { type: "start", ...run.steps[0]?.logFields, ...extra, time: new Date().toISOString() };
+  return { type: "new_scenario", ...run.steps[0]?.logFields, ...extra, time: new Date().toISOString() };
 }
 
 /*
