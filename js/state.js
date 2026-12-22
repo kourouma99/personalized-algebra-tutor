@@ -17,11 +17,10 @@ export const state = {
   params: null,    // e.g. { m: 3, b: 12, xMin: 0, xMax: 10 }
   step: 0,         // which learning step the student is on
   flowRun: null,   // guided flow for this scenario (see core/flowEngine.js), or null
-  responses: [],   // research log, one entry per event, each with { type, step, time, ... }:
-                   //   type "answer" (item, answer, correct, attempts, hintsUsed), "hint" (item, hint: 1 or 2),
-                   //   "reveal" (item, hintsUsed), "skip" (unfinished items), "autofill" (items),
-                   //   "start" (concept, interest, params); answers given again after a correct
-                   //   one have reanswer: true. Every entry also has representFormat.
+  responses: [],   // this scenario's worksheet events, as stored by core/researchLog.js (which describes
+                   //   the full log format): "new_scenario", "answer", "reanswer", "hint", "reveal",
+                   //   "skip", "autofill". The research log itself also has session, navigation and
+                   //   concept/interest events.
 };
 
 // The only way to change state

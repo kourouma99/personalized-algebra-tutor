@@ -78,7 +78,7 @@ const { default: linearFlow } = await load("js/flows/linearFlow.js");
 const { LINES } = await load("js/views/feedbackText.js");
 // feedback wording is picked at random from a pool
 const assertLine = (text, pool, label = "feedback") => assert.ok(pool.includes(text), `${label}: "${text}"`);
-assert.equal(state.responses[0].type, "start", "start entry logged");
+assert.equal(state.responses[0].type, "new_scenario", "new_scenario entry logged");
 assert.ok(["write", "choose", "both"].includes(state.responses[0].representFormat), "start entry has the format");
 linearFlow.settings.representFormat = "both";
 document.getElementById("new-scenario-btn").click();
@@ -340,7 +340,7 @@ const picked = {};
 for (let i = 0; i < 60; i++) {
   document.getElementById("new-scenario-btn").click();
   const start = state.responses.at(-1);
-  assert.equal(start.type, "start");
+  assert.equal(start.type, "new_scenario");
   assert.equal(start.representFormat, state.flowRun.steps[2].format);
   picked[start.representFormat] = (picked[start.representFormat] ?? 0) + 1;
 }
@@ -350,7 +350,7 @@ assert.ok(state.responses.every((r) => r.representFormat), "every log entry has 
 
 // ---- Log ----
 const types = [...new Set(state.responses.map((r) => r.type))].sort().join();
-assert.equal(types, "answer,autofill,hint,reveal,skip,start");
+assert.equal(types, "answer,autofill,hint,new_scenario,reanswer,reveal,skip");
 origLog(`responses: ${state.responses.length} (${types})`);
 
 // ---- Other concepts unchanged ----

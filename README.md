@@ -8,6 +8,7 @@ A research prototype where students learn a math concept through a scenario pers
 
 The page is plain HTML, CSS, and vanilla JavaScript (ES modules), with no build step. A small Node/Express server (`server/server.js`) serves the page and will hold the AI route later (so the API key never reaches the browser). Its only npm dependency is Express.
 
+- **Research log:** every event (answers, hints, reveals, skips, auto-fills, re-answers, step navigation, concept and interest changes, new scenarios, session start and end) is logged with an anonymous session id, class and student codes (from `?class=ABC&student=S07`, never names or emails), the concept, interest, story variant, step, attempt number, time on the item and step, and `dev: true` for `?dev=1`. It is all in `js/core/researchLog.js`, kept in memory and in localStorage (`tutor.research.log`); a database adapter can replace the storage later. The format is described at the top of that file.
 - **Demo sign-in:** the app opens on an email-first sign-in screen with Parry, a friendly parabola. It is a front-end demo with no real accounts: `demo@udmercy.edu` / `demo123`, or any other email to make a demo account (only email and name are kept, in the tab's sessionStorage; passwords are never stored). All of it goes through `js/auth/authClient.js`, which will call the server later. `?dev=1` skips it.
 - **Guided worksheet (linear, exponential, quadratic and exponent rules):** instead of showing everything at once, each guided concept walks the student through the six steps one at a time. Each step asks them to *do* something (predict, fill in a table, write or pick the equation, solve, explain, use function notation), with hints on request, Skip for now, and a research log of every answer in `state.responses`. A concept without a flow would still get the all-at-once page (and no step bar). Add `?dev=1` to the URL for dev mode: every step is clickable and each item has an Auto-answer button; `&format=write|choose|both` forces linear's Represent format.
 - **Graphs and number lines:** [JSXGraph](https://jsxgraph.org/) from a CDN (no API key needed). Only `js/views/graph.js` may talk to the graphing library, so it can be swapped (e.g. for Desmos) by changing that one file and the `provider` setting in `js/config.js`. Graphs are drawn from the same computed points as the table, never from an equation.
@@ -52,6 +53,7 @@ personalized-algebra-tutor/
     │   ├── validator.js         # runs each concept's own validate()
     │   ├── sequence.js          # steps: Explore → Notice → Represent → Solve → Explain → Transfer
     │   ├── flowEngine.js        # generic worksheet engine: attempts, hints, skips, reveals, log
+    │   ├── researchLog.js       # the research log: context, timing, storage adapter
     │   └── answerCheck.js       # reads typed answers: 12, -3, 1.71, 12/7
     ├── auth/
     │   └── authClient.js        # demo sign-in (checkEmail, signIn, signUp, signOut); the only file to change for real accounts

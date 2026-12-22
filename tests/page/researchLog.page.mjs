@@ -1,0 +1,147 @@
+// The research log through the real page (jsdom). node tests/page/researchLog.page.mjs [normal|dev]
+// "normal": sign in, use the app, sign out. "dev": ?dev=1 marks every entry dev: true.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { JSDOM } from "jsdom";
+
+import { ROOT as dir } from "../helpers.mjs";
+const dev = process.argv[2] === "dev";
+const html = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
+const query = dev ? "?dev=1&class=ABC123&student=S07" : "?class=ABC123&student=S07";
+const dom = new JSDOM(html, { url: `http://localhost:3000/${query}`, pretendToBeVisual: true });
+const { window } = dom;
+globalThis.window = window;
+globalThis.document = window.document;
+window.Element.prototype.scrollIntoView = () => {};
+globalThis.katex = { render: (latex, el) => { el.textContent = latex; } };
+const element = () => ({ on() {}, setAttribute() {} });
+window.JXG = { JSXGraph: { initBoard: () => ({ create: element }), freeBoard() {} } };
+globalThis.JXG = window.JXG;
+const origLog = console.log;
+console.log = (...a) => { if (a[0] !== "response:") origLog(...a); };
+
+const load = (p) => import(pathToFileURL(path.join(dir, p)).href);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+await load("js/main.js");
+await sleep(30);
+const { state } = await load("js/state.js");
+const research = await load("js/core/researchLog.js");
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const nav = (label) => $$("#flow .flow-nav button").find((b) => b.textContent === label);
+const help = (label) => $$("#flow .flow-help button").find((b) => b.textContent === label);
+const log = () => research.entries();
+
+if (!dev) {
+  // nothing is logged before sign-in
+  assert.equal(log().length, 0, "nothing logged on the sign-in screen");
+  const type = (id, value) => {
+    const input = document.getElementById(id);
+    input.focus();
+    input.value = value;
+    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+  };
+  const submit = async () => { $(".signin-form").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true })); await sleep(20); };
+  type("si-email", "demo@udmercy.edu");
+  await submit();
+  type("si-password", "demo123");
+  await submit();
+  await sleep(1300);
+}
+
+// ---- the session ----
+const first = log()[0];
+assert.equal(first.type, "session_start", "the log starts with the session");
+assert.equal(log()[1].type, "new_scenario", "then the first scenario");
+assert.equal(log()[1].reason, dev ? "initial" : "sign_in");
+const sessionId = first.sessionId;
+assert.ok(sessionId && sessionId.length >= 32, "random session id");
+assert.equal(first.classCode, "ABC123");
+assert.equal(first.studentCode, "S07");
+assert.equal(first.dev, dev);
+
+// ---- use the app ----
+const step0 = state.flowRun.steps[0].items[0];
+assert.equal(step0.type, "choice", "the first item is multiple choice");
+const options = () => $$("#flow .flow-choices button");
+const wrong = step0.options.findIndex((o) => !step0.check(o.key));
+const right = step0.options.findIndex((o) => step0.check(o.key));
+help("Need a hint?")?.click();
+await sleep(15);
+options()[wrong].click();
+await sleep(15);
+options()[right].click();
+await sleep(15);
+nav("Next").click();
+nav("Back").click();
+$$("#step-sequence .step-link")[0]?.click(); // (only a link in dev mode, or for visited steps)
+const interestButtons = $$("#interest-picker .interest-buttons button");
+interestButtons[2].click();
+document.querySelector("#interest-picker input").value = "cooking";
+$$("#interest-picker button").find((b) => b.textContent === "Go").click();
+$$("#concept-picker button").find((b) => b.textContent === "Exponent Rules").click();
+document.getElementById("new-scenario-btn").click();
+await sleep(20);
+
+const entries = log();
+const of = (type) => entries.filter((e) => e.type === type);
+const afterStart = entries.slice(1);
+
+// every entry has the same context
+for (const e of entries) {
+  assert.equal(e.sessionId, sessionId, "one session");
+  assert.equal(e.classCode, "ABC123");
+  assert.equal(e.studentCode, "S07");
+  assert.equal(e.dev, dev, "dev flag");
+  assert.ok(e.time && e.concept !== undefined && "interest" in e && "variant" in e && "representFormat" in e && "step" in e, `context on ${e.type}`);
+}
+assert.deepEqual(entries.map((e) => e.seq), entries.map((_, i) => i + 1), "numbered 1, 2, 3 ...");
+
+// answers
+const answers = of("answer").filter((e) => e.item === step0.id);
+assert.deepEqual(answers.map((e) => [e.correct, e.attempt]), [[false, 1], [true, 2]], "wrong then right, with the attempt number");
+assert.ok(answers.every((e) => e.step === "explore" && e.concept === "linear-equation" && e.interest && e.variant), "answer entries carry step, concept, interest, variant");
+assert.ok(answers.every((e) => Number.isFinite(e.timeOnItemMs) && Number.isFinite(e.timeOnStepMs)), "times on item and step");
+assert.ok(of("hint").some((e) => e.item === step0.id && e.hint === 1), "hint");
+
+// navigation
+const navs = of("step_nav");
+assert.deepEqual(navs.slice(0, 2).map((e) => [e.method, e.fromStep, e.toStep]), [["next", "explore", "notice"], ["back", "notice", "explore"]], "next and back");
+assert.ok(Number.isFinite(navs[0].timeOnStepMs), "time on the step left");
+
+// interests (including a typed one), concept, new scenarios
+const changes = of("interest_change");
+assert.ok(changes.some((e) => e.custom === false && e.to === "gaming") && changes.some((e) => e.custom === true && e.to === "cooking"), "interest changes");
+const typed = entries.find((e) => e.type === "new_scenario" && e.interest === "cooking");
+assert.ok(typed && typed.customInterest === true, "a typed interest is recorded on the entries that follow");
+assert.deepEqual(of("concept_change").map((e) => [e.from, e.to]), [["linear-equation", "exponent-rules"]], "concept change");
+const reasons = of("new_scenario").map((e) => e.reason);
+assert.deepEqual(reasons.slice(-3), ["interest", "concept", "button"], `new scenario reasons: ${reasons}`);
+assert.deepEqual(of("new_scenario").map((e) => e.scenario), of("new_scenario").map((_, i) => i + 1), "scenarios counted");
+assert.equal(entries.at(-1).concept, "exponent-rules");
+
+// the whole log holds no name and no email
+const text = JSON.stringify(entries);
+assert.ok(!/demo@udmercy|Demo Student|udmercy/i.test(text), "no email or name in the log");
+assert.ok(afterStart.length > 10, "plenty of events");
+
+// it is saved to localStorage too
+research.flush();
+const saved = JSON.parse(window.localStorage.getItem("tutor.research.log"));
+assert.equal(saved.length, entries.length, "saved to localStorage");
+
+if (!dev) {
+  // sign out ends the session; the next sign-in is a new one
+  $("#user-bar button").click();
+  await sleep(30);
+  const end = log().at(-1);
+  assert.equal(end.type, "session_end");
+  assert.equal(end.reason, "sign_out");
+  assert.ok(end.activeMs >= 0 && typeof end.stepTimesMs === "object", "session_end has the times");
+  assert.equal(research.sessionId(), null);
+}
+origLog(`research log page test passed (${dev ? "dev" : "normal"}): ${log().length} entries`);
+process.exit(0);
