@@ -34,6 +34,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 const nav = (label) => $$("#flow .flow-nav button").find((b) => b.textContent === label);
 const help = (label) => $$("#flow .flow-help button").find((b) => b.textContent === label);
 const log = () => research.entries();
+const hidden = (id) => document.getElementById(id).hidden;
 
 // nothing is logged on the sign-in screen
 assert.equal(log().length, 0, "nothing logged before sign-in");
@@ -131,6 +132,32 @@ $("#formula-helper-btn").click();
 $("#formula-helper-btn").click();
 await sleep(15);
 assert.deepEqual(log().filter((e) => e.type.startsWith("helper_")).slice(-2).map((e) => [e.type, e.helper]), [["helper_open", "formula"], ["helper_close", "formula"]], "formula helper open and close");
+
+// Sign out: ends the session and returns to the sign-in screen; the next student starts fresh
+assert.ok(!$("#user-bar").hidden && $("#user-bar").textContent.includes("MATH-4821"), "signed-in bar in the header");
+$("#sign-out-btn").click();
+const signedOut = log().at(-1);
+assert.equal(signedOut.type, "session_end");
+assert.equal(signedOut.reason, "sign_out");
+assert.equal(signedOut.sessionId, sessionId);
+assert.ok(research.sessionId() === null && state.session === null, "no session after signing out");
+assert.ok(!hidden("sign-in-screen") && document.getElementById("app").hidden && $("#user-bar").hidden, "back on the sign-in screen");
+assert.ok(document.activeElement === $('[aria-label="Class code"]'), "cursor in the class code box");
+const before = log().length;
+$('[aria-label="Class code"]').value = "DEMO";
+$('[aria-label="Student code"]').value = "MATH-9999";
+$(".signin-form").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+await sleep(700);
+const again = log().slice(before);
+assert.equal(again[0].type, "session_start");
+assert.notEqual(again[0].sessionId, sessionId, "a new student, a new session id");
+assert.equal(again[0].studentCode, "MATH-9999");
+assert.equal(again[1].type, "new_scenario", "a fresh scenario");
+assert.ok(!document.getElementById("app").hidden && state.concept.id === "linear-equation" && state.step === 0, "the app starts over");
+assert.equal(state.responses.every((r) => r.sessionId === again[0].sessionId), true, "this session's events only");
+const scenariosBefore = log().filter((e) => e.type === "new_scenario").length;
+document.getElementById("new-scenario-btn").click();
+assert.equal(log().filter((e) => e.type === "new_scenario").length, scenariosBefore + 1, "buttons are hooked up once, not twice");
 
 // leaving the page ends the session
 window.dispatchEvent(new window.Event("pagehide"));

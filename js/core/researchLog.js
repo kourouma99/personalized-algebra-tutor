@@ -27,7 +27,7 @@
     variant (story variant), representFormat, stepIndex, step (id), type (below)
   plus, by type:
     session_start      (nothing extra)
-    session_end        reason ("pagehide"), activeMs, stepTimesMs
+    session_end        reason ("sign_out" | "pagehide"), activeMs, stepTimesMs
     new_scenario       reason ("initial" | "sign_in" | "button" | "complete_card" | "concept" | "interest"), params
     concept_change     from, to
     interest_change    from, to (the typed text for a custom interest), custom

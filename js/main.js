@@ -34,6 +34,7 @@ import { rememberFocus, restoreFocus } from "./views/focus.js";
 import { getConcept, listConcepts } from "./core/conceptRegistry.js";
 import * as researchLog from "./core/researchLog.js";
 import { renderSignIn } from "./views/signIn.js";
+import { renderUserBar } from "./views/userBar.js";
 import { updateFormulaHelper } from "./views/formulaHelper.js";
 
 
@@ -313,6 +314,20 @@ function describeScreen() {
 
 // Called once the student has signed in (js/views/signIn.js). Everything the app
 // needs state-wise (concept, interest, scenario) is set up fresh here.
+let wired = false; // the page's buttons are hooked up (done on the first sign-in only)
+
+// "Sign out": ends the research session and goes back to the sign-in screen,
+// so the next student starts a fresh session
+function signOutNow() {
+  researchLog.endSession("sign_out");
+  setState({ session: null });
+  renderUserBar({ session: null });
+  setVisible("app", false);
+  setVisible("sign-in-screen", true);
+  renderSignIn(startApp);
+  document.querySelector('#sign-in-screen [aria-label="Class code"]')?.focus();
+}
+
 async function startApp(session) {
   setState({ session, responses: [] }); // class code + student code; nothing sensitive
 
@@ -323,23 +338,31 @@ async function startApp(session) {
 
   setVisible("sign-in-screen", false);
   document.getElementById("app")?.removeAttribute("hidden");
+  renderUserBar({ session, onSignOut: signOutNow });
 
-  try {
-    await initGraphing();
-  } catch (err) {
-    console.warn("Graphing unavailable, continuing without graphs:", err.message);
+  if (!wired) {
+    // once only: the next student to sign in uses the same page
+    wired = true;
+    try {
+      await initGraphing();
+    } catch (err) {
+      console.warn("Graphing unavailable, continuing without graphs:", err.message);
+    }
+
+    document.getElementById("new-scenario-btn")?.addEventListener("click", () => newScenario("button"));
+
+    const graphBtn = document.getElementById("graph-mode-btn");
+    graphBtn?.addEventListener("click", () => {
+      setState({ graphInteractive: !state.graphInteractive });
+      graphBtn.textContent = state.graphInteractive ? "Lock the graph" : "Explore the graph";
+      refreshAll(); // redraws the graph with everything it needs (labels, highlighted point)
+    });
   }
 
-  setState({ concept: getConcept("linear-equation") }); // opens on the guided linear flow
-
-  document.getElementById("new-scenario-btn")?.addEventListener("click", () => newScenario("button"));
-
+  // a fresh start for every student
+  setState({ concept: getConcept("linear-equation"), graphInteractive: false }); // opens on the guided linear flow
   const graphBtn = document.getElementById("graph-mode-btn");
-  graphBtn?.addEventListener("click", () => {
-    setState({ graphInteractive: !state.graphInteractive });
-    graphBtn.textContent = state.graphInteractive ? "Lock the graph" : "Explore the graph";
-    refreshAll(); // redraws the graph with everything it needs (labels, highlighted point)
-  });
+  if (graphBtn) graphBtn.textContent = "Explore the graph";
 
   onInterestChosen(interests[0].id, "initial"); // start with the first interest so the page isn't empty
 }
