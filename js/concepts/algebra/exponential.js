@@ -17,6 +17,13 @@ function pick(list) {
   return list[randomInt(0, list.length - 1)];
 }
 
+// The story's label for x or y, lowercased to fit mid-sentence (e.g. "Games played"
+// -> "games played"), or the bare letter if there's no story yet (e.g. a typed-in interest).
+function storyLabel(labels, key) {
+  const raw = labels?.[key];
+  return raw ? raw.charAt(0).toLowerCase() + raw.slice(1) : key;
+}
+
 export default {
   id: "exponential",
   name: "Exponential",
@@ -92,10 +99,26 @@ export default {
     };
   },
 
-  // Generic reference card for the formula helper (js/views/formulaHelper.js): see
-  // linearEquation.js for the pattern. Which steps may show it is decided in
-  // js/flows/exponentialFlow.js (helperCards).
-  formulaCards() {
+  // Reference card for the formula helper (js/views/formulaHelper.js): the general
+  // shape before Represent is solved, the student's own equation after — with the
+  // story's labels. See linearEquation.js for the pattern. Which steps may show it is
+  // decided in js/flows/exponentialFlow.js (helperCards).
+  formulaCards(params, { solved, labels } = {}) {
+    if (solved && params) {
+      const { a, b } = params;
+      const X = storyLabel(labels, "x");
+      const Y = storyLabel(labels, "y");
+      return [
+        {
+          id: "exponential-form",
+          latex: this.formulaLatex(params),
+          sentences: [
+            `a = ${a} is the starting amount: ${Y} when ${X} is 0.`,
+            `b = ${b} is what ${Y} is multiplied by each time ${X} goes up by 1.`,
+          ],
+        },
+      ];
+    }
     return [
       {
         id: "exponential-form",

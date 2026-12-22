@@ -100,7 +100,7 @@ function refreshAll() {
 
   if (state.flowRun) refreshFlow();
   else refreshAllAtOnce();
-  updateFormulaHelper(state, { onOpen: onFormulaHelperOpen, onClose: onFormulaHelperClose });
+  updateFormulaHelper(state, { labels: currentLabels(), onOpen: onFormulaHelperOpen, onClose: onFormulaHelperClose });
   restoreFocus(focus);
   researchLog.sync(); // what is on screen now is what the clocks time from here
 }

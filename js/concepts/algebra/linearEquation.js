@@ -69,6 +69,13 @@ function randomInt(min, max){
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
+// The story's label for x or y, lowercased to fit mid-sentence (e.g. "Games played"
+// -> "games played"), or the bare letter if there's no story yet (e.g. a typed-in interest).
+function storyLabel(labels, key) {
+  const raw = labels?.[key];
+  return raw ? raw.charAt(0).toLowerCase() + raw.slice(1) : key;
+}
+
 export default {
   id: "linear-equation",
   name: "Linear",
@@ -160,11 +167,30 @@ export default {
     return this.formulaText(params);
   },
 
-  // Generic reference cards for the formula helper (js/views/formulaHelper.js): the
-  // general shape and what each letter means, never this scenario's numbers or which
-  // one is the starting amount (that is what Explain asks). Which steps may show a
-  // card is decided per step in js/flows/linearFlow.js (helperCards).
-  formulaCards() {
+  /*
+    Reference card for the formula helper (js/views/formulaHelper.js): the general
+    shape before Represent is solved (answered or revealed), the student's own
+    equation after — with the story's labels in place of "x" and "y" when there is a
+    story. Never the scenario's numbers before Represent (that is what Represent
+    itself asks for). Which steps may show it is decided per step in
+    js/flows/linearFlow.js (helperCards).
+  */
+  formulaCards(params, { solved, labels } = {}) {
+    if (solved && params) {
+      const { m, b } = params;
+      const X = storyLabel(labels, "x");
+      const Y = storyLabel(labels, "y");
+      return [
+        {
+          id: "linear-form",
+          latex: this.formulaLatex(params),
+          sentences: [
+            `m = ${m} is the slope: how much ${Y} changes each time ${X} goes up by 1.`,
+            `b = ${b} is the y-intercept: the value of ${Y} when ${X} is 0.`,
+          ],
+        },
+      ];
+    }
     return [
       {
         id: "linear-form",

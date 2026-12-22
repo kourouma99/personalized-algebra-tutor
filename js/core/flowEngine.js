@@ -157,6 +157,21 @@ export function graphHighlightFor(run, stepIndex) {
   return h && isItemDone(run, h.afterItem) ? { x: h.x, y: h.y } : null;
 }
 
+/*
+  Whether the concept's own equation is known yet: the step that unlocks the formula
+  view (step.requires.formula, e.g. "represent") has been completed — answered or
+  revealed, same as the formula view itself. Skipping that step does NOT count, so
+  the formula stays unknown (same rule visibleRepresentations already applies to the
+  formula view). Used by the formula helper (js/views/formulaHelper.js) to decide
+  between a card's general form and the student's own solved one.
+*/
+export function formulaKnown(run) {
+  const gateId = run.steps.find((s) => s.requires?.formula)?.requires.formula;
+  if (!gateId) return true; // nothing gates the formula for this flow; treat it as known
+  const index = run.steps.findIndex((s) => s.id === gateId);
+  return index === -1 || isStepComplete(run, index);
+}
+
 // For step.referenceTable: the rows of a table from an earlier step, as the student
 // knows them. Returns { table, rows: [{ x, y, given }] } with y = null if not found yet.
 export function referenceTable(run, groupId) {

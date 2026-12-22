@@ -1030,10 +1030,23 @@
   height: 68px;
   padding: 2px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
+  border: 3px solid var(--color-ink);
   background: var(--color-surface);
-  box-shadow: var(--shadow-paper);
+  /* A bolder, more findable shadow: ink-blue depth plus a warm orange glow */
+  box-shadow: 0 6px 18px rgba(43, 74, 155, 0.35), 0 0 0 3px rgba(168, 72, 10, 0.25);
   cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* A one-time ripple the first time the helper has something to show on a step
+     (js/views/formulaHelper.js adds/removes .is-pulsing) */
+  .formula-helper-btn.is-pulsing {
+    animation: formula-helper-pulse 1.6s ease-out 1;
+  }
+}
+@keyframes formula-helper-pulse {
+  0% { box-shadow: 0 6px 18px rgba(43, 74, 155, 0.35), 0 0 0 0 rgba(168, 72, 10, 0.55); }
+  70% { box-shadow: 0 6px 18px rgba(43, 74, 155, 0.35), 0 0 0 16px rgba(168, 72, 10, 0); }
+  100% { box-shadow: 0 6px 18px rgba(43, 74, 155, 0.35), 0 0 0 0 rgba(168, 72, 10, 0); }
 }
 .formula-helper-btn:focus-visible {
   outline: 2px solid var(--color-ink);

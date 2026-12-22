@@ -89,10 +89,24 @@ export default {
     };
   },
 
-  // Generic reference card for the formula helper (js/views/formulaHelper.js): see
+  // Reference card for the formula helper (js/views/formulaHelper.js): the general
+  // shape before Represent is solved, the student's own equation after. See
   // linearEquation.js for the pattern. Which steps may show it is decided in
   // js/flows/quadraticFlow.js (helperCards).
-  formulaCards() {
+  formulaCards(params, { solved } = {}) {
+    if (solved && params) {
+      const { a, h, k } = params;
+      return [
+        {
+          id: "vertex-form",
+          latex: this.formulaLatex(params),
+          sentences: [
+            `(h, k) = (${h}, ${k}) is the turning point of the curve.`,
+            `a = ${a} controls whether it opens up or down, and how steep it is.`,
+          ],
+        },
+      ];
+    }
     return [
       {
         id: "vertex-form",

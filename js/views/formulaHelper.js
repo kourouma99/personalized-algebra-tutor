@@ -21,6 +21,7 @@
 
 import { createMascot } from "./mascot.js";
 import { renderMath, renderTextWithMath } from "./mathRender.js";
+import { formulaKnown } from "../core/flowEngine.js";
 
 const OPEN_LINES = [
   "Formula delivery! No answers inside, I checked.",
@@ -37,6 +38,10 @@ let currentStepId = null;
 let peekTimer = null;
 let els = {};
 let mascot = null;
+// One-time pulse the first time the helper has cards to show on a given step, keyed by
+// "conceptId:stepId" so switching concepts doesn't suppress it, and revisiting the same
+// step later (or a new scenario) doesn't repeat it.
+const pulsedSteps = new Set();
 
 function pick(list) {
   return list[Math.floor(Math.random() * list.length)];
@@ -195,9 +200,12 @@ function build() {
   state.flowRun / state.step give the current step; state.concept.formulaCards()
   gives the full card set. Hidden entirely for a concept without a flow (there is
   no per-step restriction to apply, so nothing is safe to show automatically).
+
+  options.labels: the story's { x, y } labels (from main.js's currentLabels()), passed
+  to formulaCards() so a solved card's sentences can say "games played" instead of "x".
 */
-export function updateFormulaHelper(state, handlers) {
-  handlersRef = handlers;
+export function updateFormulaHelper(state, options) {
+  handlersRef = options;
   if (!built) build();
   if (!els.root) return;
 
@@ -211,11 +219,22 @@ export function updateFormulaHelper(state, handlers) {
   }
 
   currentStepId = step.id;
-  const all = state.concept.formulaCards(state.params) ?? [];
+  const solved = formulaKnown(run);
+  const all = state.concept.formulaCards(state.params, { solved, labels: options?.labels }) ?? [];
   const allowed = new Set(step.helperCards ?? []);
   const cards = all.filter((c) => allowed.has(c.id));
 
   els.cards.textContent = "";
   for (const card of cards) els.cards.appendChild(renderCard(card));
   if (open) renderLine(); // keep the line in sync if the step changed while open
+
+  // A little pulse draws the eye the first time there's something to find on a step
+  const pulseKey = `${state.concept.id}:${step.id}`;
+  if (cards.length > 0 && !open && !pulsedSteps.has(pulseKey)) {
+    pulsedSteps.add(pulseKey);
+    els.button.classList.remove("is-pulsing");
+    void els.button.offsetWidth; // restart the animation if it's already mid-run
+    els.button.classList.add("is-pulsing");
+    later(() => els.button.classList.remove("is-pulsing"), 1600);
+  }
 }

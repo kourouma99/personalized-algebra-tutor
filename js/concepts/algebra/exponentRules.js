@@ -116,22 +116,37 @@ export default {
     Reference cards for the formula helper (js/views/formulaHelper.js):
       "exponent-notation" — what a^n itself means. Always safe, even in Notice:
         it never gives away a rule connecting two powers.
-      "rule" — the rule being discovered in Notice/Represent. js/flows/exponentRulesFlow.js
-        (helperCards) withholds this one until Notice (which now includes Represent)
-        is done, the same point the formula view itself is allowed to show the rule.
+      "rule" — the rule being discovered in Notice/Represent: the general letters-only
+        form before that's solved (answered or revealed), this scenario's own numbers
+        after. js/flows/exponentRulesFlow.js (helperCards) withholds this card until
+        Notice (which now includes Represent) is done, the same point the formula view
+        itself is allowed to show the rule, so in practice it is always the solved form.
   */
-  formulaCards(params) {
+  formulaCards(params, { solved } = {}) {
     const rule = RULES[params.rule];
-    const ruleLatex = {
-      product: "a^{m} \\cdot a^{n} = a^{m+n}",
-      quotient: "a^{m} \\div a^{n} = a^{m-n}",
-      power: "(a^{m})^{n} = a^{m \\cdot n}",
-    }[rule];
     const ruleSentence = {
       product: "Multiplying two powers of the same base: add the exponents.",
       quotient: "Dividing two powers of the same base: subtract the exponents.",
       power: "A power raised to a power: multiply the exponents.",
     }[rule];
+    let ruleCard;
+    if (solved) {
+      const { base, m, n } = params;
+      const answer = resultExponent(rule, m, n);
+      const combined = { product: `${m} + ${n} = ${answer}`, quotient: `${m} - ${n} = ${answer}`, power: `${m} \\times ${n} = ${answer}` }[rule];
+      ruleCard = {
+        id: "rule",
+        latex: `${expressionLatex(rule, base, m, n)} = ${base}^{${answer}}`,
+        sentences: [`${ruleSentence} \\(${combined}\\).`],
+      };
+    } else {
+      const ruleLatex = {
+        product: "a^{m} \\cdot a^{n} = a^{m+n}",
+        quotient: "a^{m} \\div a^{n} = a^{m-n}",
+        power: "(a^{m})^{n} = a^{m \\cdot n}",
+      }[rule];
+      ruleCard = { id: "rule", latex: ruleLatex, sentences: [ruleSentence] };
+    }
     return [
       {
         id: "exponent-notation",
@@ -141,11 +156,7 @@ export default {
           "Example: \\(3^4\\) means \\(3 \\cdot 3 \\cdot 3 \\cdot 3\\).",
         ],
       },
-      {
-        id: "rule",
-        latex: ruleLatex,
-        sentences: [ruleSentence],
-      },
+      ruleCard,
     ];
   },
 };
