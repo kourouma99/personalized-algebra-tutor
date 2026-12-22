@@ -56,6 +56,7 @@ function boardOptionsFor(interactive) {
   return {
     axis: true,
     showCopyright: false,
+    showInfobox: false,                                  // only our own hover labels show coordinates
     showNavigation: interactive,                         // zoom +/- buttons
     pan: { enabled: interactive, needShift: false },     // drag without holding Shift
     zoom: { enabled: interactive, wheel: true, needShift: false },
