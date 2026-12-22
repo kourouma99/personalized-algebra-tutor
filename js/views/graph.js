@@ -166,6 +166,7 @@ function addHoverPoint(board, p, [left, top, right, bottom]) {
 */
 function addAnswerHighlight(board, highlight, [left, top, right, bottom]) {
   const onRight = highlight.x > (left + right) / 2;
+  const nearTop = highlight.y > top - (top - bottom) * 0.15; // keep the label from running off the top edge
   board.create("point", [highlight.x, highlight.y], {
     fixed: true,
     size: 6,
@@ -178,7 +179,8 @@ function addAnswerHighlight(board, highlight, [left, top, right, bottom]) {
       fontSize: 14,
       strokeColor: answerColor(),
       anchorX: onRight ? "right" : "left",
-      offset: [onRight ? -10 : 10, 12],
+      anchorY: nearTop ? "top" : "bottom",
+      offset: [onRight ? -10 : 10, nearTop ? -12 : 12],
       cssStyle: "font-weight: 700; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff;",
     },
   });
@@ -276,9 +278,10 @@ function gridTicks(step) {
   The ONE graph in Solve (drawn inside the graph-reading question by views/flowView.js):
   the line over the concept's normal x range, stretched to fit the highlighted answer
   (e.g. x up to 11), on the fine grid of core/graphScale.js solveGraphView — the same
-  yStep the flow uses for the reading tolerance. Interactive, so the student can pan
-  and zoom while reading it. Freed by clearMiniGraphs().
-  Returns the view ({ box, xStep, yStep, xMax }) for tests.
+  yStep the flow uses for the reading tolerance. Not interactive (no pan/zoom, no nav
+  buttons): the fine grid and the answer point are meant to be read, not explored, and
+  the nav buttons would otherwise sit on top of the answer point's label in a corner.
+  Freed by clearMiniGraphs(). Returns the view ({ box, xStep, yStep, xMax }) for tests.
 */
 export function renderReadingGraph(elementId, concept, params, highlight = null) {
   const view = solveGraphView(concept, params, highlight);
@@ -290,9 +293,9 @@ export function renderReadingGraph(elementId, concept, params, highlight = null)
   }
   const box = fitNarrow(view.box, element.clientWidth);
   const board = JXG.JSXGraph.initBoard(elementId, {
-    ...boardOptionsFor(true), // interactive: the student can pan/zoom to read it
+    ...boardOptionsFor(false),
     boundingbox: box,
-    defaultAxes: fitAxes({ x: gridTicks(view.xStep), y: gridTicks(view.yStep) }, element.clientWidth, true),
+    defaultAxes: fitAxes({ x: gridTicks(view.xStep), y: gridTicks(view.yStep) }, element.clientWidth, false),
   });
   const curveParams = { ...params, xMax: view.xMax };
   const curve = sampleCurve(concept, curveParams, 200);
