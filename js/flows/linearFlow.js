@@ -428,7 +428,7 @@ export default {
         target: T,
         reverseKind: reverse.kind,
         hints: [
-          `Put \\(y = ${T}\\) into your equation: \\(${latex(params).replace(/^y/, String(T))}\\). Then solve for \\(x\\).`,
+          `${T} ${Y} means \\(y = ${T}\\). Put that into your equation.`,
           `Start at ${b}. Each time \\(x\\) goes up by 1, \\(y\\) goes down by ${Math.abs(m)}. ` +
             `To get down to ${T}, \\(y\\) has to go down by ${stillToGo} in total: \\(${stillToGo} \\div ${Math.abs(m)}\\).`,
         ],

@@ -8,6 +8,7 @@ const load = (p) => import(pathToFileURL(path.join(dir, p)).href);
 
 const { default: linear } = await load("js/concepts/algebra/linearEquation.js");
 const { default: flow, equationOptions, looksLikeLine, REPRESENT_FORMATS } = await load("js/flows/linearFlow.js");
+const { lower } = await load("js/flows/flowHelpers.js");
 const engine = await load("js/core/flowEngine.js");
 const { getScenario } = await load("js/data/sampleScenarios.js");
 const { steps: sequenceSteps } = await load("js/core/sequence.js");
@@ -138,6 +139,10 @@ for (let run = 0; run < RUNS; run++) {
     ok(solve.reverseKind === expectKind, `reverse kind ${solve.reverseKind} (m=${params.m}, b=${params.b})`);
     if (expectKind === "zero") ok(T === 0 && x === params.b / Math.abs(params.m), "y = 0 target");
     ok(solve.hints.every((h) => typeof h !== "string" || !/\+ ?-|add -|by -\d/.test(h)), "sign-aware reverse hints");
+    // hint 1 connects the target number to y using the story's own label, e.g.
+    // "0 balls left means y = 0. Put that into your equation."
+    const Yl = lower((scenario?.labels ?? { y: "y" }).y);
+    ok(solve.hints[0] === `${T} ${Yl} means \\(y = ${T}\\). Put that into your equation.`, `hint 1 uses the story's label: ${solve.hints[0]}`);
     if (scenario) ok(/After how many/.test(solve.prompt), `story reverse question: ${solve.prompt}`);
     solveKinds[`down ${solve.reverseKind}`] = (solveKinds[`down ${solve.reverseKind}`] ?? 0) + 1;
   }
