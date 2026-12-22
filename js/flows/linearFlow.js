@@ -458,16 +458,16 @@ export default {
       instructions: m < 0
         ? "Use your equation to work out when the story reaches a value. Then read the graph."
         : "Use your equation to answer the story's question. Then read the graph.",
-      show: ["story", "formula", "graph"],
-      // Formula and graph give away Represent, so they wait until Represent is complete
-      // (answered or revealed). Until then: the story and the student's own table.
-      requires: { formula: "represent", graph: "represent" },
-      // ...but once the Solve answer is in, the graph appears for the reading question
-      revealAfter: { "solve-question": ["graph"] },
+      show: ["story", "formula"],
+      // Formula gives away Represent, so it waits until Represent is complete (answered
+      // or revealed). Until then: the story and the student's own table. The one Solve
+      // graph lives inside the reading item itself, revealed once solve-question is done
+      // (the engine's normal one-item-at-a-time reveal), so there's no outer graph card here.
+      requires: { formula: "represent" },
       graphHighlight: { afterItem: "solve-question", ...highlight },
       referenceTable: "notice-table",
       solveQuestion,
-      items: [solveItem, graphReadItem({ concept, params, readX })],
+      items: [solveItem, graphReadItem({ concept, params, readX, highlight })],
     };
 
     // ---- 5. Explain ----

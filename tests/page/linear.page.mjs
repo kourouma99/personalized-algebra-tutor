@@ -198,7 +198,8 @@ navButton("Next").click();
 
 // ---- Step 4: wrong -> hint 1 -> hint 2 -> Show answer ----
 assert.equal(state.step, 3);
-assert.ok(!hidden("formula") && !hidden("graph"), "Represent complete -> Solve shows formula and graph");
+// Solve has no outer graph card; its one graph lives inside the reading item instead
+assert.ok(!hidden("formula") && hidden("graph"), "Represent complete -> Solve shows the formula, no outer graph card");
 const solve = item("solve-question");
 typeAndCheck([solve.answer + 100]);
 typeAndCheck([solve.answer + 101]);
@@ -214,25 +215,19 @@ assert.ok($("#flow .flow-input").disabled, "revealed answer: input locked");
 assert.equal(logOf("reveal").length, 1);
 assert.equal(logOf("hint").filter((h) => h.item === "solve-question").length, 2);
 
-// Graph-reading item: highlighted answer point drawn, reading within half a grid step
+// Graph-reading item: the ONE Solve graph (curve + the highlighted answer point,
+// interactive), reading within half a grid step
 const read = item("solve-read");
 assert.ok(read, "reading item appears after the Solve answer");
 assert.ok(state.flowRun.steps[3].items.some((it) => !state.flowRun.progress[it.id]?.done), "Solve not complete until the graph is read");
-const mainBoard = allBoards.filter((b) => b.id === "graph-surface").at(-1);
-const hl = state.flowRun.steps[3].graphHighlight;
-const hlPoint = mainBoard.created.find((e) => e.type === "point" && e.attrs.size === 6);
-assert.ok(hlPoint && hlPoint.args[0] === hl.x && hlPoint.args[1] === hl.y, "answer point highlighted on the graph");
-// The highlight's x can also be a regular table point (e.g. the reverse question's
-// "small" x values are within 0..xMax); check it isn't ALSO drawn as its own hover
-// point at the same spot (that used to double up the coordinate label there).
-const hoverAtSameSpot = mainBoard.created.filter((e) => e.type === "point" && e.attrs.size === 2 && e.args[0] === hl.x && e.args[1] === hl.y);
-assert.equal(hoverAtSameSpot.length, 0, "no coinciding hover point doubling the highlight's label");
-assert.match(hlPoint.attrs.name, /^\(.*\)$/, "highlight shows its coordinates");
-// the reading question has its own zoomed-in graph: normal x range, fine grid, line only
 const readBoard = allBoards.filter((b) => b.id === "reading-solve-read" && !b.freed).at(-1);
-assert.ok(readBoard && document.getElementById("reading-solve-read"), "zoomed-in graph inside the question");
-assert.ok(readBoard.box[0] < 0 && readBoard.box[2] < 12, `zoomed x range ${readBoard.box}`);
-assert.ok(readBoard.created.length === 1 && readBoard.created[0].type === "curve", "zoomed graph: just the line");
+assert.ok(readBoard && document.getElementById("reading-solve-read"), "the one Solve graph is inside the question");
+const hl = state.flowRun.steps[3].graphHighlight;
+const hlPoint = readBoard.created.find((e) => e.type === "point" && e.attrs.size === 6);
+assert.ok(hlPoint && hlPoint.args[0] === hl.x && hlPoint.args[1] === hl.y, "answer point highlighted on the one Solve graph");
+assert.match(hlPoint.attrs.name, /^\(.*\)$/, "highlight shows its coordinates");
+assert.ok(readBoard.box[0] < 0 && readBoard.box[2] >= Math.ceil(hl.x), `axes stretched to fit the answer: ${readBoard.box}`);
+assert.ok(readBoard.created.length === 2 && readBoard.created[0].type === "curve" && readBoard.created[1].type === "point", "the line, then the highlighted answer");
 const zoomTop = readBoard.box[1] - readBoard.box[3];
 assert.ok(zoomTop / read.yStep >= 6, "fine grid steps for the tolerance");
 const readAns = state.concept.evaluate(state.params, read.readX);
@@ -240,7 +235,7 @@ typeAndCheck([readAns + read.yStep]); // a full grid step off: wrong
 assertLine($$("#flow .flow-feedback").at(-1).textContent, LINES.wrongGraph);
 typeAndCheck([(readAns + read.yStep * 0.4).toFixed(2)]); // within half a step: right
 assertLine($$("#flow .flow-feedback").at(-1).textContent, LINES.correct);
-origLog("reading:", $$("#flow .flow-prompt").at(-1).textContent, "| y-step", read.yStep, "| box", mainBoard.box.map((v) => +v.toFixed(1)));
+origLog("reading:", $$("#flow .flow-prompt").at(-1).textContent, "| y-step", read.yStep, "| box", readBoard.box.map((v) => +v.toFixed(1)));
 navButton("Next").click();
 
 // ---- Step 5: skip Explain (formula and graph shown now that Represent is done) ----

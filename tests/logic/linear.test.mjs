@@ -337,7 +337,10 @@ for (const format of ["write", "choose", "both"]) {
   engine.requestHint(run, 2, last.id);
   engine.requestHint(run, 2, last.id);
   engine.revealAnswer(run, 2, last.id);
-  ok(reps(3) === "formula,graph,story" && reps(4) === "formula,graph,story", `${format}: revealed -> formula and graph`);
+  // Solve has no outer graph representation (its one graph lives inside the reading
+  // item instead); Explain is unchanged and still shows the big graph.
+  ok(reps(3) === "formula,story", `${format}: revealed -> formula (Solve's graph is the reading item's)`);
+  ok(reps(4) === "formula,graph,story", `${format}: revealed -> formula and graph (Explain)`);
   ok(run.steps[3].referenceTable === "notice-table" && run.steps[4].referenceTable === "notice-table", "reference table on Solve/Explain");
 }
 {

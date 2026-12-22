@@ -5,7 +5,7 @@
 */
 
 import { parseNumber, numbersMatch } from "../core/answerCheck.js";
-import { zoomedView } from "../core/graphScale.js";
+import { solveGraphView } from "../core/graphScale.js";
 
 // Fisher–Yates shuffle that uses the given random function, returns a new array
 export function shuffle(list, rng = Math.random) {
@@ -121,22 +121,22 @@ export function nearestKnown(x, givenRows, cells, y, solved) {
 const short = (v) => String(Number(v.toFixed(2))); // 16.428571 -> "16.43", 20 -> "20"
 
 /*
-  "Read the graph" question, asked in Solve right after the equation answer. The big
-  graph shows that answer's point highlighted (step.graphHighlight). The question has its
-  own zoomed-in graph (item.readingGraph, drawn by views/graph.js renderReadingGraph):
-  the concept's normal x range with a fine grid. The student reads y at readX, a small x
-  inside it; any answer within half of THAT graph's y-grid step is accepted.
+  "Read the graph" question, asked in Solve right after the equation answer. There is
+  ONE graph in Solve (item.readingGraph, drawn by views/graph.js renderReadingGraph):
+  it shows the answer's point highlighted in orange, with axes stretched to fit it and
+  a grid fine enough that the reading tolerance (half a grid step) stays precise. The
+  student reads y at readX, a small x inside the normal range, not the highlighted one.
 */
-export function graphReadItem({ concept, params, readX }) {
-  const { yStep } = zoomedView(concept, params);
+export function graphReadItem({ concept, params, readX, highlight }) {
+  const { yStep } = solveGraphView(concept, params, highlight);
   const answer = concept.evaluate(params, readX);
   const half = yStep / 2;
   const lo = Math.floor(answer / yStep + 1e-9) * yStep;
   const onLine = Math.abs(answer - lo) < 1e-9;
   return numberItem({
     id: "solve-read",
-    prompt: `The orange point on the big graph is your answer. Now use the zoomed-in graph below: about how much is \\(y\\) when \\(x = ${short(readX)}\\)?`,
-    readingGraph: { params }, // the view draws the zoomed-in graph above the answer box
+    prompt: `Your answer is the orange point on the graph. About how much is \\(y\\) when \\(x = ${short(readX)}\\)?`,
+    readingGraph: { params, highlight }, // the view draws the one graph: curve + the orange answer point
     answer,
     tolerance: half + 1e-9,
     answerText: `about \\(${short(answer)}\\) (anything from ${short(answer - half)} to ${short(answer + half)} is fine)`,

@@ -25,28 +25,11 @@ export function niceStep(span, lines = 8) {
 }
 
 /*
-  The zoomed-in graph for the reading question: only the concept's normal x range
-  (e.g. 0 to 10), with a FINE grid (about 20 lines across, 15 up). The reading answer
-  is accepted within half of this yStep.
-  Returns { box, xStep, yStep }.
-*/
-export function zoomedView(concept, params) {
-  const xs = [];
-  const steps = Math.max(1, (params.xMax - params.xMin) * 4); // a few points per unit catches curves
-  for (let i = 0; i <= steps; i++) xs.push(params.xMin + ((params.xMax - params.xMin) * i) / steps);
-  const ys = xs.map((x) => concept.evaluate(params, x));
-  const box = boundingBox(xs, ys);
-  return {
-    box,
-    xStep: niceStep(box[2] - box[0], 20),
-    yStep: niceStep(box[1] - box[3], 15),
-  };
-}
-
-/*
   The wide view that shows the Solve answer: the usual x range, stretched to include a
   highlighted point (e.g. the Solve answer at x = 40), with grid steps for both axes.
   Returns { box, xStep, yStep, xMax } where xMax is how far the line should be drawn.
+  Used for the big graph in steps other than Solve (e.g. Explain), where there is no
+  reading question to accept within a grid step, so a coarser grid reads more easily.
 */
 export function readingView(concept, params, highlight = null) {
   const xMax = Math.max(params.xMax, highlight ? Math.ceil(highlight.x) : params.xMax);
@@ -62,6 +45,31 @@ export function readingView(concept, params, highlight = null) {
     box,
     xStep: niceStep(box[2] - box[0], 10),
     yStep: niceStep(box[1] - box[3], 8),
+    xMax,
+  };
+}
+
+/*
+  The ONE graph used in Solve (views/graph.js renderReadingGraph): the usual x range,
+  stretched to include the highlighted answer (e.g. x up to 11) exactly like readingView,
+  but with a FINER grid (about 20 lines across, 15 up) so the graph-reading question's
+  tolerance (half this yStep) stays precise even though the answer point is also shown.
+  Returns { box, xStep, yStep, xMax }.
+*/
+export function solveGraphView(concept, params, highlight = null) {
+  const xMax = Math.max(params.xMax, highlight ? Math.ceil(highlight.x) : params.xMax);
+  const xs = [];
+  for (let x = params.xMin; x <= xMax; x++) xs.push(x);
+  const ys = xs.map((x) => concept.evaluate(params, x));
+  if (highlight) {
+    xs.push(highlight.x);
+    ys.push(highlight.y);
+  }
+  const box = boundingBox(xs, ys);
+  return {
+    box,
+    xStep: niceStep(box[2] - box[0], 20),
+    yStep: niceStep(box[1] - box[3], 15),
     xMax,
   };
 }

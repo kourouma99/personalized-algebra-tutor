@@ -132,14 +132,14 @@ assertLine($$("#flow .flow-feedback")[0].textContent, LINES.correct);
 const read = item("solve-read");
 assert.ok(read && !Number.isInteger(read.readX), `reading at x = ${read?.readX}`);
 assert.ok(nav("Next").disabled, "Next waits for the reading");
-const main = boards.filter((x) => x.id === "graph-surface").at(-1);
-// x = 4 is also a regular table point (0..5 is the whole range), so this checks that
-// the highlighted answer point isn't ALSO drawn as a separate hover point at the same
-// spot (that used to double up the coordinate label when the two happened to overlap).
-const atAnswer = main.created.filter((e) => e.type === "point" && e.args[0] === 4 && e.args[1] === y(4));
-assert.equal(atAnswer.length, 1, "answer point highlighted exactly once, not doubled by a coinciding hover point");
+assert.ok(hidden("graph"), "no outer graph card in Solve; the one graph is inside the reading item");
+// The ONE Solve graph: the curve, then the highlighted answer point at (4, y(4)) --
+// drawn only once, not doubled by a separate hover point at the same spot.
 const zoom = boards.filter((x) => x.id === "reading-solve-read" && !x.freed).at(-1);
-assert.ok(zoom && zoom.box[2] < 6 && zoom.created.length === 1, `zoomed-in reading graph over 0..5: ${zoom?.box}`);
+assert.ok(zoom && zoom.box[2] >= 4 && zoom.box[2] < 6, `axes cover x = 4: ${zoom?.box}`);
+assert.equal(zoom.created.length, 2, "the line, then the highlighted answer");
+const hlPoint = zoom.created.find((e) => e.type === "point");
+assert.ok(hlPoint && hlPoint.args[0] === 4 && hlPoint.args[1] === y(4), "answer point highlighted on the one Solve graph");
 type([(y(read.readX) - read.yStep * 0.3).toFixed(2)]);
 assertLine(lastFeedback(), LINES.correct);
 origLog("exp reading:", $$("#flow .flow-prompt").at(-1).textContent, "answer", y(read.readX).toFixed(2), "step", read.yStep);

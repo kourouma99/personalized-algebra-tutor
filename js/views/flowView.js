@@ -41,7 +41,7 @@ function unit(node, id, done) {
 
 // Small graphs to draw once the step is on the page (JSXGraph needs the elements to exist)
 let pendingGraphs = [];
-let pendingReadingGraphs = []; // zoomed-in graphs of graph-reading questions
+let pendingReadingGraphs = []; // the one Solve graph, drawn inside the graph-reading question
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -249,14 +249,15 @@ function renderNumber(item, progress, run, handlers, step) {
     handlers.onAnswer(item.id, input.value);
   });
   form.appendChild(mathText("p", "flow-prompt", item.prompt));
-  // Graph-reading question: its own zoomed-in graph between the question and the box
+  // Graph-reading question: the one Solve graph between the question and the box,
+  // with the answer point highlighted
   if (item.readingGraph) {
     const surface = el("div", "flow-reading-graph");
     surface.id = `reading-${item.id}`;
     surface.setAttribute("role", "img");
-    surface.setAttribute("aria-label", "Zoomed-in graph of the line with a fine grid");
+    surface.setAttribute("aria-label", "Graph of the line with the answer point marked and a fine grid");
     form.appendChild(surface);
-    pendingReadingGraphs.push({ id: surface.id, params: item.readingGraph.params });
+    pendingReadingGraphs.push({ id: surface.id, params: item.readingGraph.params, highlight: item.readingGraph.highlight });
   }
   const feedback = feedbackNode(progress.feedback, wrongPool(item, step));
   // an answer that is not a number (e.g. a typed rule like m + n) has its own "unreadable" message
@@ -634,7 +635,7 @@ export function renderFlow(state, handlers) {
 
   // Now that the step is on the page, draw its small graphs (same axes for all of one item)
   for (const { ids, paramsList, fitList } of pendingGraphs) renderMiniGraphs(ids, state.concept, paramsList, fitList);
-  for (const { id, params } of pendingReadingGraphs) renderReadingGraph(id, state.concept, params);
+  for (const { id, params, highlight } of pendingReadingGraphs) renderReadingGraph(id, state.concept, params, highlight);
   pendingGraphs = [];
   pendingReadingGraphs = [];
 

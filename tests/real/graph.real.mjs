@@ -48,6 +48,7 @@ const { default: quadratic } = await import(pathToFileURL(path.join(dir, "js/con
 function check(concept, params) {
   renderGraph({ concept, params, graphInteractive: false }, { x: "Games", y: "Points" });
   const board = Object.values(window.JXG.boards).at(-1);
+  assert.equal(board.attr.showinfobox, false, "JSXGraph's own infobox is off, so only our hover labels show coordinates");
   const points = board.objectsList.filter((o) => o.elType === "point" && o.visProp.visible !== false); // skip hidden axis helpers
   const texts = board.objectsList.filter((o) => o.elType === "text");
   if (process.env.DEBUG) console.log("points", board.objectsList.filter((o) => o.elType === "point").length, "texts", texts.length, texts.slice(0, 3).map((t) => [t.plaintext, t.htmlStr, typeof t.content]));
@@ -101,23 +102,27 @@ console.log("quadratic labels:", check(quadratic, qp).slice(0, 4).join(" "), "..
   const plain = Object.values(window.JXG.boards).at(-1);
   assert.ok(plain.getBoundingBox()[2] < 12, "normal view stays at the table's range");
 }
-// Zoomed-in reading graph: normal range, fine grid at the flow's tolerance step
+// The ONE graph in Solve: normal range stretched to fit the highlighted answer, fine
+// grid at the flow's tolerance step, the answer point marked, interactive
 {
-  const { zoomedView } = await import(pathToFileURL(path.join(dir, "js/core/graphScale.js")).href);
+  const { solveGraphView } = await import(pathToFileURL(path.join(dir, "js/core/graphScale.js")).href);
   const { renderReadingGraph } = await import(pathToFileURL(path.join(dir, "js/views/graph.js")).href);
   const host = document.createElement("div");
   host.id = "reading-test";
   document.body.appendChild(host);
   const params = { m: 3, b: 12, xMin: 0, xMax: 10 };
-  renderReadingGraph("reading-test", linear, params);
+  const highlight = { x: 40, y: 132 };
+  renderReadingGraph("reading-test", linear, params, highlight);
   const board = Object.values(window.JXG.boards).find((b) => b.container === "reading-test");
-  const view = zoomedView(linear, params);
+  const view = solveGraphView(linear, params, highlight);
   assert.ok(board, "reading board created");
   assert.equal(board.defaultAxes.y.defaultTicks.visProp.ticksdistance, view.yStep, "fine y grid = flow's tolerance step");
   assert.equal(board.defaultAxes.x.defaultTicks.visProp.ticksdistance, view.xStep, "fine x grid");
-  assert.ok(board.getBoundingBox()[2] < 12, "normal x range only");
-  assert.equal(board.objectsList.filter((o) => o.elType === "point" && o.visProp.visible !== false).length, 0, "no answer points");
-  console.log("zoomed view:", { box: view.box.map((v) => +v.toFixed(1)), xStep: view.xStep, yStep: view.yStep });
+  assert.ok(board.getBoundingBox()[2] >= 40, "axes stretched to fit the highlighted answer");
+  const hp = board.objectsList.find((o) => o.elType === "point" && o.name === "(40, 132)");
+  assert.ok(hp && hp.X() === 40 && hp.Y() === 132 && hp.visProp.size === 6, "the answer point, marked");
+  assert.ok(board.attr.pan.enabled && board.attr.zoom.enabled, "interactive: the student can pan/zoom to read it");
+  console.log("solve graph view:", { box: view.box.map((v) => +v.toFixed(1)), xStep: view.xStep, yStep: view.yStep });
 }
 assert.deepEqual(errors, [], "no console errors: " + errors.join("\n"));
-console.log("real JSXGraph hover + reading-view + zoomed-graph test passed");
+console.log("real JSXGraph hover + reading-view + solve-graph test passed");

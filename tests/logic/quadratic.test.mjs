@@ -7,7 +7,7 @@ const { default: flow, quadraticGraphOptions } = await load("js/flows/quadraticF
 const engine = await load("js/core/flowEngine.js");
 const { getScenario } = await load("js/data/sampleScenarios.js");
 const { steps: sequenceSteps } = await load("js/core/sequence.js");
-const { zoomedView } = await load("js/core/graphScale.js");
+const { solveGraphView } = await load("js/core/graphScale.js");
 
 let checks = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
@@ -89,7 +89,8 @@ for (let n = 0; n < RUNS; n++) {
   solveKinds[kind] = (solveKinds[kind] ?? 0) + 1;
   const read = items["solve-read"];
   ok(read.readX >= 0 && read.readX <= 2 * h && ![0, h - 1, h, h + 1, 2 * h].includes(read.readX) && read.readX !== solve.answer, "reading x");
-  ok(read.yStep === zoomedView(quad, params).yStep, "reading tolerance from the zoomed graph");
+  const highlight = { x: solve.answer, y: solve.target };
+  ok(read.yStep === solveGraphView(quad, params, highlight).yStep, "reading tolerance from the one Solve graph");
   ok(steps[3].graphHighlight.x === solve.answer && steps[3].graphHighlight.y === solve.target, "answer highlighted");
 
   // 5. Explain: h and k, using the story's labels

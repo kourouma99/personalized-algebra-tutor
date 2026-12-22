@@ -18,7 +18,7 @@
     3. Represent — type y = [ ](x - [ ])^2 + [ ], then pick its graph from 4
     4. Solve     — "after the turning point, when is it at [target]?" (a whole x); only when
                    h = 2 (no such target) "when is it back at the start?" (2h). Then the
-                   zoomed-in graph-reading question
+                   graph-reading question, on the one graph that also shows the answer
     5. Explain   — what do h and k mean in the story?
     6. Transfer  — f(x) in vertex form: f(0), f(h + 2), f(h - 2), and why the last two are equal
 
@@ -305,13 +305,14 @@ export default {
     const solve = {
       id: "solve",
       instructions: "Use your equation to work out when the story reaches a height. Then read the graph.",
-      show: ["story", "formula", "graph"],
-      requires: { formula: "represent", graph: "represent" },
-      revealAfter: { "solve-question": ["graph"] },
+      show: ["story", "formula"],
+      // Formula gives away Represent, so it waits until Represent is complete (answered
+      // or revealed). The one Solve graph lives inside the reading item itself.
+      requires: { formula: "represent" },
       graphHighlight: { afterItem: "solve-question", ...highlight },
       referenceTable: "notice-table",
       solveQuestion,
-      items: [solveItem, graphReadItem({ concept, params, readX })],
+      items: [solveItem, graphReadItem({ concept, params, readX, highlight })],
     };
 
     // ---- 5. Explain ----

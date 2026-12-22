@@ -124,20 +124,18 @@ $$("#flow .flow-graph-option")[match.options.findIndex((o) => o.key === "correct
 assert.ok(!hidden("graph"), "graph after the right pick");
 nav("Next").click();
 
-// 4. Solve: reverse question, then the zoomed reading graph
+// 4. Solve: reverse question, then the one graph (curve + highlighted answer)
 const solve = item("solve-question");
 origLog("solve:", $$("#flow .flow-prompt").at(-1).textContent, "->", solve.answer, `(${state.flowRun.steps[3].solveQuestion})`);
 assert.ok(!$$("#flow .flow-prompt").at(-1).textContent.includes("{"), "question filled");
 type([solve.answer]);
+assert.ok(hidden("graph"), "no outer graph card in Solve; the one graph is inside the reading item");
 const read = item("solve-read");
 const zoom = boards.filter((b) => b.id === "reading-solve-read" && !b.freed).at(-1);
-assert.ok(zoom && zoom.box[2] < 2 * h + 2, "zoomed reading graph over 0..2h");
-const mainBoard = boards.filter((b) => b.id === "graph-surface").at(-1);
-// solve.answer is also a whole x within 0..2h (a regular table point), so this checks
-// the highlight isn't ALSO drawn as a separate hover point at the same spot (that used
-// to double up the coordinate label when the two happened to overlap).
-const atAnswerQ = mainBoard.created.filter((e) => e.type === "point" && e.args[0] === solve.answer && e.args[1] === solve.target);
-assert.equal(atAnswerQ.length, 1, "answer point highlighted exactly once, not doubled by a coinciding hover point");
+assert.ok(zoom && zoom.box[2] < 2 * h + 2, "graph over 0..2h");
+assert.equal(zoom.created.length, 2, "the line, then the highlighted answer");
+const hlPoint = zoom.created.find((e) => e.type === "point");
+assert.ok(hlPoint && hlPoint.args[0] === solve.answer && hlPoint.args[1] === solve.target, "answer point highlighted on the one Solve graph");
 type([(y(read.readX) + read.yStep * 0.3).toFixed(2)]);
 assertLine(lastFeedback(), LINES.correct);
 nav("Next").click();

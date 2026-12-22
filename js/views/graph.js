@@ -10,7 +10,7 @@
   Swapping libraries later (e.g. back to Desmos):
     The rest of the app only calls the exported functions below:
       initGraphing(), renderGraph(state, labels, { highlight }), renderNumberLine(state, labels),
-      renderMiniGraphs(elementIds, concept, paramsList), renderReadingGraph(elementId, concept, params),
+      renderMiniGraphs(elementIds, concept, paramsList), renderReadingGraph(elementId, concept, params, highlight),
       clearMiniGraphs()
     Keep those names and arguments the same, change what's inside them,
     and update `provider` in js/config.js. No other file needs to change.
@@ -47,7 +47,7 @@ export async function initGraphing() {
 
 
 import { makePoints } from "./table.js"; // the same points the table shows
-import { boundingBox, readingView, zoomedView } from "../core/graphScale.js"; // axes numbers, shared with flows
+import { boundingBox, readingView, solveGraphView } from "../core/graphScale.js"; // axes numbers, shared with flows
 
 let graphBoard = null;
 let numberLineBoard = null;
@@ -145,6 +145,30 @@ function addHoverPoint(board, p, [left, top, right, bottom]) {
   return { point, label };
 }
 
+/*
+  Marks the Solve answer in orange, permanently, with its coordinates. Used by both
+  the big graph (renderGraph, e.g. Explain) and the one graph in Solve (renderReadingGraph).
+*/
+function addAnswerHighlight(board, highlight, [left, top, right, bottom]) {
+  const onRight = highlight.x > (left + right) / 2;
+  board.create("point", [highlight.x, highlight.y], {
+    fixed: true,
+    size: 6,
+    fillColor: answerColor(),
+    strokeColor: answerColor(),
+    highlight: false,
+    name: `(${formatCoordinate(highlight.x)}, ${formatCoordinate(highlight.y)})`,
+    withLabel: true,
+    label: {
+      fontSize: 14,
+      strokeColor: answerColor(),
+      anchorX: onRight ? "right" : "left",
+      offset: [onRight ? -10 : 10, 12],
+      cssStyle: "font-weight: 700; background: rgba(255, 255, 255, 0.85); padding: 1px 4px; border-radius: 4px;",
+    },
+  });
+}
+
 // 101 points from xMin to xMax, every y computed by concept.evaluate
 function sampleCurve(concept, params, steps = 100) {
   const xs = [];
@@ -234,27 +258,31 @@ function gridTicks(step) {
 }
 
 /*
-  The zoomed-in graph for the graph-reading question (drawn inside the question by
-  views/flowView.js): just the line over the concept's normal x range, on the fine
-  grid of core/graphScale.js zoomedView — the same yStep the flow uses for tolerance.
-  No points or labels that would give the answer away. Freed by clearMiniGraphs().
-  Returns the view ({ box, xStep, yStep }) for tests.
+  The ONE graph in Solve (drawn inside the graph-reading question by views/flowView.js):
+  the line over the concept's normal x range, stretched to fit the highlighted answer
+  (e.g. x up to 11), on the fine grid of core/graphScale.js solveGraphView — the same
+  yStep the flow uses for the reading tolerance. Interactive, so the student can pan
+  and zoom while reading it. Freed by clearMiniGraphs().
+  Returns the view ({ box, xStep, yStep, xMax }) for tests.
 */
-export function renderReadingGraph(elementId, concept, params) {
-  const view = zoomedView(concept, params);
+export function renderReadingGraph(elementId, concept, params, highlight = null) {
+  const view = solveGraphView(concept, params, highlight);
   const element = document.getElementById(elementId);
   if (!element) return view;
   if (!window.JXG) {
     element.textContent = "Graph unavailable.";
     return view;
   }
+  const box = fitNarrow(view.box, element.clientWidth);
   const board = JXG.JSXGraph.initBoard(elementId, {
-    ...boardOptionsFor(false),
-    boundingbox: fitNarrow(view.box, element.clientWidth),
-    defaultAxes: fitAxes({ x: gridTicks(view.xStep), y: gridTicks(view.yStep) }, element.clientWidth),
+    ...boardOptionsFor(true), // interactive: the student can pan/zoom to read it
+    boundingbox: box,
+    defaultAxes: fitAxes({ x: gridTicks(view.xStep), y: gridTicks(view.yStep) }, element.clientWidth, true),
   });
-  const curve = sampleCurve(concept, params, 200);
+  const curveParams = { ...params, xMax: view.xMax };
+  const curve = sampleCurve(concept, curveParams, 200);
   board.create("curve", [curve.xs, curve.ys], { ...curveStyle(), highlight: false });
+  if (highlight) addAnswerHighlight(board, highlight, box);
   miniBoards.push(board);
   return view;
 }
@@ -290,8 +318,8 @@ function fitAxes({ x, y } = {}, widthPx, interactive = false) {
 /*
   options.highlight = { x, y }: mark that point (e.g. the Solve answer) in orange with its
   coordinates, and switch to the wide view from core/graphScale.js readingView: the x
-  range is stretched to include the point, with grid lines. (The reading question itself
-  uses its own zoomed-in graph, renderReadingGraph.)
+  range is stretched to include the point, with grid lines. Used in steps other than
+  Solve (e.g. Explain); Solve has its own graph instead (renderReadingGraph).
 */
 export function renderGraph(state, labels, options = {}) {
   const surface = document.getElementById("graph-surface");
@@ -337,25 +365,7 @@ export function renderGraph(state, labels, options = {}) {
     addHoverPoint(graphBoard, p, [left, top, right, bottom]);
   }
 
-  if (highlight) {
-    const onRight = highlight.x > (left + right) / 2;
-    graphBoard.create("point", [highlight.x, highlight.y], {
-      fixed: true,
-      size: 6,
-      fillColor: answerColor(),
-      strokeColor: answerColor(),
-      highlight: false,
-      name: `(${formatCoordinate(highlight.x)}, ${formatCoordinate(highlight.y)})`,
-      withLabel: true,
-      label: {
-        fontSize: 14,
-        strokeColor: answerColor(),
-        anchorX: onRight ? "right" : "left",
-        offset: [onRight ? -10 : 10, 12],
-        cssStyle: "font-weight: 700; background: rgba(255, 255, 255, 0.85); padding: 1px 4px; border-radius: 4px;",
-      },
-    });
-  }
+  if (highlight) addAnswerHighlight(graphBoard, highlight, [left, top, right, bottom]);
 }
 
 export function renderNumberLine(state, labels) {

@@ -268,9 +268,10 @@ export default {
     const solve = {
       id: "solve",
       instructions: "Use your equation to answer the story's question. Then read the graph.",
-      show: ["story", "formula", "graph"],
-      requires: { formula: "represent", graph: "represent" },
-      revealAfter: { "solve-question": ["graph"] },
+      show: ["story", "formula"],
+      // Formula gives away Represent, so it waits until Represent is complete (answered
+      // or revealed). The one Solve graph lives inside the reading item itself.
+      requires: { formula: "represent" },
       graphHighlight: { afterItem: "solve-question", ...highlight },
       referenceTable: "notice-table",
       items: [
@@ -284,7 +285,7 @@ export default {
             `Start at ${a} and multiply by ${bText}, ${qx} times: ${power(qx)}.`,
           ],
         }),
-        graphReadItem({ concept, params, readX }),
+        graphReadItem({ concept, params, readX, highlight }),
       ],
     };
 
