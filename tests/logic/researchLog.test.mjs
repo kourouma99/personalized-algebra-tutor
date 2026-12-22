@@ -122,6 +122,13 @@ for (const e of stored) {
 }
 ok(stored.every((e) => e.sessionId), "every stored entry belongs to a session");
 ok(L.entries().length === stored.length && JSON.parse(L.exportJson()).length === stored.length, "entries() and exportJson()");
+// CSV export: header + one row per entry, BOM, CRLF, quoting, formula guard
+{
+  const csv = L.exportCsv();
+  ok(csv.startsWith("\ufeffv,seq,time,sessionId,classCode,studentCode,dev,"), "CSV: BOM and column order");
+  ok(csv.endsWith("\r\n") && csv.split("\r\n").length - 1 === stored.length + 1, "CSV: a header plus one row per entry");
+  ok(!csv.includes("@"), "CSV: no email-like text");
+}
 const types = new Set(stored.map((e) => e.type));
 for (const type of ["session_start", "session_end", "answer", "reanswer", "hint", "reveal", "skip", "autofill", "step_nav", "new_scenario", "concept_change", "interest_change", "helper_open", "helper_close"]) {
   ok(types.has(type), `event type ${type} logged`);

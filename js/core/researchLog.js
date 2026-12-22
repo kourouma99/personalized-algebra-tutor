@@ -268,6 +268,30 @@ export function entries() {
 export function exportJson() {
   return JSON.stringify(storage.load(), null, 2);
 }
+
+// Column order for the CSV: the common fields first, then anything else (sorted).
+const CSV_FIRST = ["v", "seq", "time", "sessionId", "classCode", "studentCode", "dev", "scenario", "concept",
+  "interest", "customInterest", "variant", "representFormat", "stepIndex", "step", "type",
+  "item", "answer", "correct", "attempt", "hintsUsed", "timeOnItemMs", "timeOnStepMs"];
+
+function csvCell(value) {
+  if (value === undefined || value === null) return "";
+  let text = typeof value === "object" ? JSON.stringify(value) : String(value);
+  // Excel runs text that starts with = + - @ as a formula; a leading ' keeps it text (plain numbers are fine)
+  if (typeof value === "string" && /^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) text = "'" + text;
+  return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+}
+
+// One row per entry, a header row first, CRLF line ends, a UTF-8 byte-order mark so Excel reads it right.
+export function exportCsv() {
+  const rows = storage.load();
+  const extra = new Set();
+  for (const r of rows) for (const k of Object.keys(r)) if (!CSV_FIRST.includes(k)) extra.add(k);
+  const cols = [...CSV_FIRST, ...[...extra].sort()];
+  const lines = [cols.join(",")];
+  for (const r of rows) lines.push(cols.map((c) => csvCell(r[c])).join(","));
+  return "\ufeff" + lines.join("\r\n") + "\r\n";
+}
 export function flush() {
   storage.flush();
 }

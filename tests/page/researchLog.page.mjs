@@ -159,6 +159,49 @@ const scenariosBefore = log().filter((e) => e.type === "new_scenario").length;
 document.getElementById("new-scenario-btn").click();
 assert.equal(log().filter((e) => e.type === "new_scenario").length, scenariosBefore + 1, "buttons are hooked up once, not twice");
 
+// ---- Export / Clear: hidden from students; shown with ?dev=1 or a teacher code ----
+assert.equal(!!$("#export-log-btn"), dev, "export button: only with ?dev=1 for a student");
+assert.equal(!!$("#clear-log-btn"), dev);
+if (!dev) {
+  $("#sign-out-btn").click();
+  $('[aria-label="Class code"]').value = "teacher";
+  $('[aria-label="Student code"]').value = "TCH-1111";
+  $(".signin-form").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+  await sleep(700);
+  assert.ok($("#export-log-btn") && $("#clear-log-btn"), "a teacher code shows the export tools");
+  assert.equal(state.session.teacher, true);
+}
+// give the log a tricky row, then export
+research.log({ type: "answer", item: 'say "hi", ok', answer: "=1+1", correct: false });
+const downloads = [];
+window.URL.createObjectURL = (blob) => { downloads.push({ blob }); return "blob:test"; };
+window.URL.revokeObjectURL = () => {};
+globalThis.URL.createObjectURL = window.URL.createObjectURL;
+globalThis.Blob = window.Blob;
+window.HTMLAnchorElement.prototype.click = function () { downloads.at(-1).name = this.download; };
+$("#export-log-btn").click();
+assert.equal(downloads.length, 2, "two files");
+const day = new Date().toISOString().slice(0, 10);
+assert.deepEqual(downloads.map((d) => d.name), [`research-log-${day}.csv`, `research-log-${day}.json`]);
+const csvText = await new Promise((res) => { const r = new window.FileReader(); r.onload = () => res(r.result); r.readAsText(downloads[0].blob); });
+const jsonText = await new Promise((res) => { const r = new window.FileReader(); r.onload = () => res(r.result); r.readAsText(downloads[1].blob); });
+assert.equal(JSON.parse(jsonText).length, log().length, "JSON has every entry");
+assert.equal(csvText.split("\r\n").length - 1, log().length + 1, "CSV: a header plus one row per entry");
+assert.ok(csvText.includes('"say ""hi"", ok"') && csvText.includes("'=1+1"), "CSV escaping and formula guard");
+assert.ok(!csvText.toLowerCase().includes("@"), "no email-like text in the export");
+// Clear log needs a confirm step
+const n = log().length;
+$("#clear-log-btn").click();
+assert.ok($("#clear-log-confirm") && $("#clear-log-cancel") && $("#user-bar").textContent.includes(String(n)), "asks first");
+assert.equal(log().length, n, "nothing deleted yet");
+$("#clear-log-cancel").click();
+assert.equal(log().length, n, "Cancel keeps the log");
+assert.ok($("#export-log-btn"), "back to the two buttons");
+$("#clear-log-btn").click();
+$("#clear-log-confirm").click();
+assert.equal(log().length, 0, "Yes, clear empties the log");
+research.startSession({ dev }); // so the pagehide check below has a session again
+
 // leaving the page ends the session
 window.dispatchEvent(new window.Event("pagehide"));
 const end = log().at(-1);

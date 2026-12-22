@@ -314,6 +314,25 @@ function describeScreen() {
 
 // Called once the student has signed in (js/views/signIn.js). Everything the app
 // needs state-wise (concept, interest, scenario) is set up fresh here.
+// Downloads the research log as CSV (opens in Excel) and JSON, with today's date in the file names
+function exportResearchLog() {
+  researchLog.flush();
+  const day = new Date().toISOString().slice(0, 10);
+  download(`research-log-${day}.csv`, researchLog.exportCsv(), "text/csv;charset=utf-8");
+  download(`research-log-${day}.json`, researchLog.exportJson(), "application/json");
+}
+
+function download(filename, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 let wired = false; // the page's buttons are hooked up (done on the first sign-in only)
 
 // "Sign out": ends the research session and goes back to the sign-in screen,
@@ -338,7 +357,12 @@ async function startApp(session) {
 
   setVisible("sign-in-screen", false);
   document.getElementById("app")?.removeAttribute("hidden");
-  renderUserBar({ session, onSignOut: signOutNow });
+  renderUserBar({
+    session,
+    onSignOut: signOutNow,
+    // the research export is for developers (?dev=1) and teacher codes only, never students
+    researchTools: DEV || session.teacher ? { count: () => researchLog.entries().length, onExport: exportResearchLog, onClear: () => researchLog.clearLog() } : null,
+  });
 
   if (!wired) {
     // once only: the next student to sign in uses the same page

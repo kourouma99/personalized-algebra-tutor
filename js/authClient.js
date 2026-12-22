@@ -8,9 +8,13 @@
   Demo codes only, for now:
     class code    DEMO (case-insensitive)
     student code  two to ten letters, a dash, then 3-6 digits, e.g. MATH-4821
+    TEACHER       a class code that marks the session as a teacher's (shows the research
+                  export tools). Demo only: this check runs in the browser, so it is NOT
+                  secure; a real backend must decide who is a teacher.
 */
 
 const DEMO_CLASS_CODES = ["DEMO"];
+const TEACHER_CLASS_CODES = ["TEACHER"];
 const STUDENT_CODE_RE = /^[A-Z]{2,10}-\d{3,6}$/;
 
 export function normalizeClassCode(raw) {
@@ -38,7 +42,8 @@ export function signIn(classCodeRaw, studentCodeRaw) {
   const classCode = normalizeClassCode(classCodeRaw);
   const studentCode = normalizeStudentCode(studentCodeRaw);
 
-  if (!DEMO_CLASS_CODES.includes(classCode)) return { ok: false, reason: "class" };
+  const teacher = TEACHER_CLASS_CODES.includes(classCode);
+  if (!teacher && !DEMO_CLASS_CODES.includes(classCode)) return { ok: false, reason: "class" };
   if (!looksLikeStudentCode(studentCode)) return { ok: false, reason: "student" };
-  return { ok: true, session: { classCode, studentCode } };
+  return { ok: true, session: { classCode, studentCode, ...(teacher && { teacher: true }) } };
 }

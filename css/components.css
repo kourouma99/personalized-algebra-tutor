@@ -1147,3 +1147,9 @@
   color: var(--color-muted);
   font-size: 0.9rem;
 }
+.research-tools {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
