@@ -33,7 +33,7 @@
     interest_change    from, to (the typed text for a custom interest), custom
     step_nav           method ("next" | "back" | "step_bar" | "skip"), fromStep, toStep, fromIndex, toIndex, timeOnStepMs
     answer             item, answer, correct, attempt, hintsUsed, timeOnItemMs, timeOnStepMs
-    reanswer           the same, for another answer after a correct one (reanswer: true)
+    reanswer           the same, for another answer after a correct one (reanswer: true); an identical one within 3 s of the previous answer is not logged
     hint               item, hint (1 or 2), attempt, timeOnItemMs, timeOnStepMs
     reveal             item, attempt, hintsUsed, timeOnItemMs, timeOnStepMs
     skip               unfinished (item ids), timeOnStepMs
@@ -186,12 +186,23 @@ export function sessionId() {
   return session.id;
 }
 
+const DOUBLE_ANSWER_MS = 3000;
+let lastAnswer = {}; // item -> { answer, at } for the latest stored answer
+
+function isDoubleAnswer(entry) {
+  if (!(entry.reanswer && entry.type === "answer" && entry.item)) return false;
+  const prev = lastAnswer[entry.item];
+  return Boolean(prev) && prev.answer === entry.answer && now() - prev.at <= DOUBLE_ANSWER_MS;
+}
+
 /*
   Adds the context to `entry` and stores it. Returns the stored entry (or, with no session
   yet, the entry with empty identifiers, which is NOT stored).
 */
 export function log(entry) {
   tick();
+  // a re-answer identical to the previous answer for that item, within 3 s, is a double click: not logged
+  const dupe = isDoubleAnswer(entry);
   const ctx = getContext();
   const type = entry.reanswer && entry.type === "answer" ? "reanswer" : entry.type;
   const stepId = entry.step ?? ctx.step ?? null;
@@ -199,7 +210,7 @@ export function log(entry) {
 
   const full = {
     v: VERSION,
-    seq: session.id ? ++session.seq : null,
+    seq: session.id && !dupe ? ++session.seq : null,
     time: entry.time ?? new Date().toISOString(),
     sessionId: session.id,
     classCode: session.participant.classCode,
@@ -216,13 +227,15 @@ export function log(entry) {
     step: stepId,
     type,
   };
+  delete full.attempts; // the log has one column for this: "attempt"
   if (entry.attempts !== undefined) full.attempt = entry.attempts;
   if (entry.item) full.timeOnItemMs = Math.round(clock.itemMs[entry.item] ?? 0);
   if (stepId) full.timeOnStepMs = Math.round(clock.stepMs[stepId] ?? 0);
 
-  if (!session.id) return full; // nobody is signed in: nothing is stored
+  if (!session.id || dupe) return full; // nobody is signed in, or a double click: nothing is stored
+  if (type === "answer" || type === "reanswer") lastAnswer[entry.item] = { answer: entry.answer, at: now() };
   storage.append(full);
-  if (type === "new_scenario") resetClocks(); // times are per scenario (the next redraw syncs the clocks)
+  if (type === "new_scenario") { resetClocks(); lastAnswer = {}; } // times are per scenario (the next redraw syncs the clocks)
   return full;
 }
 
@@ -231,6 +244,7 @@ export function startSession({ dev = false } = {}) {
   session.dev = Boolean(dev);
   session.seq = 0;
   session.scenario = 0;
+  lastAnswer = {};
   session.startedAt = now();
   resetClocks();
   clock.totalMs = 0;

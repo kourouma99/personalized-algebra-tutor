@@ -93,7 +93,7 @@ assert.ok(!$("#flow .flow-hint"), "no hint text until asked");
 helpButton("Need a hint?").click();
 assert.match($$("#flow .flow-hint")[0].textContent, /^Hint 1: /);
 const firstHint = logOf("hint").at(-1);
-assert.ok(firstHint.item === "explore-predict" && firstHint.attempts === 0, "hint before a try is logged (attempts 0)");
+assert.ok(firstHint.item === "explore-predict" && firstHint.attempt === 0, "hint before a try is logged (attempts 0)");
 pick("explore-predict", false);
 assertLine(feedback(), LINES.wrong);
 const wrongLine = feedback();

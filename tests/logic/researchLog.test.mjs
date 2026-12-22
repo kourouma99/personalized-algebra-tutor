@@ -68,6 +68,19 @@ ok(h.timeOnItemMs === 9000 && h.timeOnStepMs === 9000 && h.attempt === 0, "b was
 ok(L.log({ type: "hint", step: "notice", item: "a", hint: 2 }).timeOnItemMs === 7000, "a stopped counting once it was closed");
 const again = L.log({ type: "answer", step: "notice", item: "a", answer: "13", correct: true, attempts: 2, reanswer: true });
 ok(again.type === "reanswer" && again.reanswer === true && again.timeOnItemMs === 7000, "a re-answer is its own event type");
+ok(!("attempts" in again) && again.attempt === 2 && !("attempts" in a2), "one attempt column, no duplicate 'attempts'");
+{
+  const n = L.entries().length;
+  const dupe = L.log({ type: "answer", step: "notice", item: "a", answer: "14", correct: true, attempts: 2, reanswer: true });
+  const dupe2 = L.log({ type: "answer", step: "notice", item: "a", answer: "14", correct: true, attempts: 2, reanswer: true });
+  ok(L.entries().length === n + 1 && dupe.seq !== null && dupe2.seq === null, "an identical re-answer within 3 s is not logged");
+  t += 3500;
+  L.log({ type: "answer", step: "notice", item: "a", answer: "14", correct: true, attempts: 2, reanswer: true });
+  ok(L.entries().length === n + 2, "the same re-answer after 3 s is logged");
+  L.log({ type: "answer", step: "notice", item: "a", answer: "15", correct: true, attempts: 2, reanswer: true });
+  ok(L.entries().length === n + 3, "a different re-answer is logged");
+  t -= 3500; // the later checks expect the clock where it was
+}
 
 // navigation is logged before the move, with the time on the step being left
 t += 1000;
