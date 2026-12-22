@@ -154,6 +154,15 @@ function addHoverPoint(board, p, [left, top, right, bottom]) {
 /*
   Marks the Solve answer in orange, permanently, with its coordinates. Used by both
   the big graph (renderGraph, e.g. Explain) and the one graph in Solve (renderReadingGraph).
+
+  The label has no background box. JSXGraph draws text as an absolutely-positioned HTML
+  <div> OUTSIDE the SVG entirely, with its own z-index — a sibling of the SVG, not part
+  of it — so there is no "layer" setting that can put the SVG's curve above it; a solid
+  background there always wins and can cover the last stretch of the line as it
+  approaches the point (worst when the point sits near an edge, e.g. a reverse question
+  landing on y = 0: the line looked like it stopped short, when it was only hidden under
+  the label). A white text-shadow halo keeps the coordinates readable over the grid
+  without ever painting over the line.
 */
 function addAnswerHighlight(board, highlight, [left, top, right, bottom]) {
   const onRight = highlight.x > (left + right) / 2;
@@ -170,7 +179,7 @@ function addAnswerHighlight(board, highlight, [left, top, right, bottom]) {
       strokeColor: answerColor(),
       anchorX: onRight ? "right" : "left",
       offset: [onRight ? -10 : 10, 12],
-      cssStyle: "font-weight: 700; background: rgba(255, 255, 255, 0.85); padding: 1px 4px; border-radius: 4px;",
+      cssStyle: "font-weight: 700; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff;",
     },
   });
 }

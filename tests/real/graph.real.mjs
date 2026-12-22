@@ -94,8 +94,16 @@ console.log("quadratic labels:", check(quadratic, qp).slice(0, 4).join(" "), "..
   assert.equal(yTicks.visProp.insertticks, false, "no automatic extra ticks");
   const hp = board.objectsList.find((o) => o.elType === "point" && o.name === "(40, 132)");
   assert.ok(hp && hp.X() === 40 && hp.Y() === 132 && hp.visProp.size === 6 && hp.label?.visProp.visible !== false, "highlighted point with coordinates");
+  // The label has no solid background: JSXGraph renders it as an absolutely-positioned
+  // HTML div OUTSIDE the SVG, with its own z-index, so a solid background there always
+  // paints over the curve underneath (no "layer" setting can put the curve on top of an
+  // element that isn't even part of the same SVG). A background would cover the last
+  // stretch of line as it approaches the point, especially near an edge.
+  assert.ok(!/background\s*:/.test(hp.label.visProp.cssstyle), "no background on the highlight label, so it never covers the line");
   const curve = board.objectsList.find((o) => o.elType === "curve");
   assert.ok(Math.max(...curve.dataX) >= 40, "line drawn out to the highlighted point");
+  // Navigation bar: top-right (not the default bottom-right, which sits on the x-axis)
+  assert.equal(board.attr.navbar.bottom, "auto", "default bottom-right position cancelled");
   console.log("reading view:", { box: view.box.map((v) => +v.toFixed(1)), xStep: view.xStep, yStep: view.yStep, yTicksFound: yTicks.ticks?.length });
   // and without a highlight: the normal view (no forced grid step)
   renderGraph({ concept: linear, params, graphInteractive: false }, null);
