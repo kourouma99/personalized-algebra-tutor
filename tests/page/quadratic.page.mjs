@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { ROOT, load } from "../helpers.mjs";
+import { ROOT, load, signInForTests } from "../helpers.mjs";
 
 const errors = [];
 const virtualConsole = new VirtualConsole();
@@ -34,10 +34,9 @@ console.error = (...a) => errors.push(`console.error: ${a.join(" ")}`);
 const origLog = console.log;
 console.log = (...a) => { if (a[0] !== "response:") origLog(...a); };
 
-// the app sits behind the demo sign-in: start these tests signed in
-window.sessionStorage.setItem("tutor.demo.session", JSON.stringify({ email: "demo@udmercy.edu", name: "Demo Student" }));
 await load("js/main.js");
 await new Promise((r) => setTimeout(r, 10));
+await signInForTests();
 const { state } = await load("js/state.js");
 const { default: quadratic } = await load("js/concepts/algebra/quadratic.js");
 const { getScenario } = await load("js/data/sampleScenarios.js");
@@ -134,15 +133,21 @@ const read = item("solve-read");
 const zoom = boards.filter((b) => b.id === "reading-solve-read" && !b.freed).at(-1);
 assert.ok(zoom && zoom.box[2] < 2 * h + 2, "zoomed reading graph over 0..2h");
 const mainBoard = boards.filter((b) => b.id === "graph-surface").at(-1);
-assert.ok(mainBoard.created.some((e) => e.type === "point" && e.args[0] === solve.answer && e.args[1] === solve.target), "answer highlighted");
+// solve.answer is also a whole x within 0..2h (a regular table point), so this checks
+// the highlight isn't ALSO drawn as a separate hover point at the same spot (that used
+// to double up the coordinate label when the two happened to overlap).
+const atAnswerQ = mainBoard.created.filter((e) => e.type === "point" && e.args[0] === solve.answer && e.args[1] === solve.target);
+assert.equal(atAnswerQ.length, 1, "answer point highlighted exactly once, not doubled by a coinciding hover point");
 type([(y(read.readX) + read.yStep * 0.3).toFixed(2)]);
 assertLine(lastFeedback(), LINES.correct);
 nav("Next").click();
 
-// 5. Explain
+// 5. Explain: h stays multiple choice; k is a fill-in-the-blank tied to the real number
 pick("explain-h", false);
 pick("explain-h", true);
-pick("explain-k", true);
+type([k + 1]);
+assertLine(lastFeedback(), wrongLines);
+type([k]);
 nav("Next").click();
 
 // 6. Transfer

@@ -32,9 +32,9 @@ import { renderConceptPicker } from "./views/conceptPicker.js";
 import { renderFlow } from "./views/flowView.js";
 import { rememberFocus, restoreFocus } from "./views/focus.js";
 import { getConcept, listConcepts } from "./core/conceptRegistry.js";
-import { currentUser, signOut } from "./auth/authClient.js";
 import * as researchLog from "./core/researchLog.js";
 import { renderSignIn } from "./views/signIn.js";
+import { updateFormulaHelper } from "./views/formulaHelper.js";
 
 
 const MAX_ATTEMPTS = 100;
@@ -90,6 +90,7 @@ function refreshAll() {
   renderSequence(
     state,
     run && {
+      steps: run.steps.map((s) => s.id), // a flow may use fewer than all six (e.g. Exponent Rules)
       status: (i) => stepStatus(run, i),
       canVisit: (i) => canVisit(run, i, DEV),
       onSelect: goToStep,
@@ -98,9 +99,15 @@ function refreshAll() {
 
   if (state.flowRun) refreshFlow();
   else refreshAllAtOnce();
+  updateFormulaHelper(state, { onOpen: onFormulaHelperOpen, onClose: onFormulaHelperClose });
   restoreFocus(focus);
   researchLog.sync(); // what is on screen now is what the clocks time from here
 }
+
+// Research data: one log entry each time the student opens or closes the formula helper
+// (the entry carries the step it happened on)
+const onFormulaHelperOpen = () => researchLog.logHelper("formula", true);
+const onFormulaHelperClose = () => researchLog.logHelper("formula", false);
 
 // Concepts without a flow (exponential, quadratic): everything at once, as before
 function refreshAllAtOnce() {
@@ -282,87 +289,40 @@ function onCustomInterest(text) {
   newScenario("interest");
 }
 
-// ---------- demo sign-in (auth/authClient.js, views/signIn.js) ----------
-
-// "Hi, name" and a Sign out button in the header (nothing for ?dev=1 without a user)
-function renderUserBar(user) {
-  const bar = document.getElementById("user-bar");
-  if (!bar) return;
-  bar.textContent = "";
-  bar.hidden = !user;
-  if (!user) return;
-  const greeting = document.createElement("span");
-  greeting.className = "user-greeting";
-  greeting.textContent = `Hi, ${user.name}`;
-  const out = document.createElement("button");
-  out.type = "button";
-  out.className = "btn btn-small btn-secondary";
-  out.textContent = "Sign out";
-  out.addEventListener("click", async () => {
-    await signOut();
-    researchLog.endSession("sign_out");
-    showSignIn();
-  });
-  bar.append(greeting, out);
-}
-
-function showSignIn() {
-  renderUserBar(null);
-  setVisible("app", false);
-  setVisible("signin", true);
-  renderSignIn({ onSignedIn: (user) => enterApp(user, true) });
-  document.getElementById("si-email")?.focus();
-}
-
-function enterApp(user, moveFocus = false) {
-  setVisible("signin", false);
-  setVisible("app", true);
-  renderUserBar(user);
-  // A research session starts at sign-in (or with ?dev=1, or when this tab was already signed in)
-  const newSession = !researchLog.sessionId();
-  if (newSession) researchLog.startSession({ dev: DEV });
-  if (state.concept && moveFocus && newSession) {
-    // the app was only drawn behind the sign-in screen, where nothing is logged: begin cleanly
-    setState({ responses: [] });
-    newScenario("sign_in");
-  } else if (state.concept) {
-    refreshAll(); // the graph can only be drawn now that the app is visible
-  }
-  if (moveFocus) document.getElementById("app-title")?.focus();
-}
-
 // Typed text kept short (it is a custom interest, and could be anything)
 function shortText(value) {
   return value === null || value === undefined ? null : String(value).slice(0, 80);
 }
 
-async function init() {
-  researchLog.loadParticipant(window.location.search); // ?class=ABC&student=S07 (anonymous codes only)
-  researchLog.setContext(() => {
-    const { concept, interest, params, flowRun, step } = state;
-    const values = concept && params && concept.storyValues ? concept.storyValues(params) : params;
-    const open = flowRun ? visibleItems(flowRun, step).filter((it) => !isItemDone(flowRun, it.id)) : [];
-    return {
-      concept: concept?.id ?? null,
-      interest: shortText(interest),
-      customInterest: Boolean(interest) && !interests.some((i) => i.id === interest),
-      variant: values?.variant ?? null,
-      representFormat: flowRun?.steps[0]?.logFields?.representFormat ?? null,
-      stepIndex: flowRun ? step : null,
-      step: flowRun?.steps[step]?.id ?? null,
-      activeItems: open.map((it) => it.id),
-    };
-  });
-  window.addEventListener("pagehide", () => researchLog.endSession("pagehide"));
-  window.addEventListener("pageshow", (event) => {
-    // coming back from the back/forward cache: a signed-in tab continues its session
-    if (event.persisted && !researchLog.sessionId() && (currentUser() || DEV)) researchLog.startSession({ dev: DEV });
-  });
+// What is on screen, for the context of every research log entry (core/researchLog.js)
+function describeScreen() {
+  const { concept, interest, params, flowRun, step } = state;
+  const values = concept && params && concept.storyValues ? concept.storyValues(params) : params;
+  const open = flowRun ? visibleItems(flowRun, step).filter((it) => !isItemDone(flowRun, it.id)) : [];
+  return {
+    concept: concept?.id ?? null,
+    interest: shortText(interest),
+    customInterest: Boolean(interest) && !interests.some((i) => i.id === interest),
+    variant: values?.variant ?? null,
+    representFormat: flowRun?.steps[0]?.logFields?.representFormat ?? null,
+    stepIndex: flowRun ? step : null,
+    step: flowRun?.steps[step]?.id ?? null,
+    activeItems: open.map((it) => it.id),
+  };
+}
 
-  // The sign-in screen comes first. ?dev=1 skips it.
-  const user = currentUser();
-  if (user || DEV) enterApp(user);
-  else showSignIn();
+// Called once the student has signed in (js/views/signIn.js). Everything the app
+// needs state-wise (concept, interest, scenario) is set up fresh here.
+async function startApp(session) {
+  setState({ session, responses: [] }); // class code + student code; nothing sensitive
+
+  // The research session starts at sign-in. Its class and student codes are the ones typed there.
+  researchLog.setContext(describeScreen);
+  researchLog.setParticipant(session);
+  researchLog.startSession({ dev: DEV });
+
+  setVisible("sign-in-screen", false);
+  document.getElementById("app")?.removeAttribute("hidden");
 
   try {
     await initGraphing();
@@ -373,15 +333,20 @@ async function init() {
   setState({ concept: getConcept("linear-equation") }); // opens on the guided linear flow
 
   document.getElementById("new-scenario-btn")?.addEventListener("click", () => newScenario("button"));
-  
+
   const graphBtn = document.getElementById("graph-mode-btn");
   graphBtn?.addEventListener("click", () => {
     setState({ graphInteractive: !state.graphInteractive });
     graphBtn.textContent = state.graphInteractive ? "Lock the graph" : "Explore the graph";
     refreshAll(); // redraws the graph with everything it needs (labels, highlighted point)
   });
-  
+
   onInterestChosen(interests[0].id, "initial"); // start with the first interest so the page isn't empty
+}
+
+function init() {
+  window.addEventListener("pagehide", () => researchLog.endSession("pagehide"));
+  renderSignIn(startApp);
 }
 
 init();

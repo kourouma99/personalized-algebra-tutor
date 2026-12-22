@@ -296,21 +296,16 @@ export default {
       requires: { formula: "represent", graph: "represent" },
       referenceTable: "notice-table",
       items: [
-        choiceItem({
+        // Fill-in-the-blank, tied to the actual numbers: a is the starting amount, which
+        // is the same number as y when x = 0 (any number to the power 0 is 1).
+        numberItem({
           id: "explain-a",
-          prompt: `What does \\(a = ${a}\\) mean in this story?`,
-          options: [
-            { key: "correct", text: `the starting amount of ${Y}, when ${X} is 0` },
-            { key: "factor", text: `the number ${Y} is multiplied by each time ${X} goes up by 1` },
-            { key: "adds", text: `how much ${Y} goes up each time ${X} goes up by 1` },
-            { key: "end", text: `the ${Y} after ${params.xMax} ${units.x}` },
-          ],
-          correctKey: "correct",
+          prompt: `\\(a = ${a}\\) is the starting amount of ${Y}, before anything has happened. To check: what is \\(y\\) when \\(x = 0\\)?`,
+          answer: a,
           hints: [
             "Put \\(x = 0\\) into the equation. Any number to the power 0 is 1, so what is left?",
-            `When \\(x = 0\\), \\(y = ${a} \\cdot ${bText}^{0} = ${a}\\). That is the amount before anything has happened.`,
+            `\\(y = ${a} \\cdot ${bText}^{0} = ${a} \\cdot 1 = ${a}\\).`,
           ],
-          rng,
         }),
         choiceItem({
           id: "explain-b",
@@ -353,10 +348,13 @@ export default {
       ),
     };
 
-    // Every log entry records the Represent format (always "both" here), like linear
+    // Every log entry records the Represent format (always "both" here), like linear.
+    // helperCards: the form never gives away a and b's VALUES, so the formula helper
+    // (js/views/formulaHelper.js) may show it at every step.
     return [explore, notice, represent, solve, explain, transfer].map((step) => ({
       ...step,
       logFields: { representFormat: "both" },
+      helperCards: ["exponential-form"],
     }));
   },
 };

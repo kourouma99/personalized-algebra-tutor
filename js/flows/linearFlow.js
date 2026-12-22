@@ -496,21 +496,16 @@ export default {
           ],
           rng,
         }),
-        choiceItem({
+        // Fill-in-the-blank, tied to the actual numbers: b is the starting amount, which
+        // is the same number as y when x = 0.
+        numberItem({
           id: "explain-b",
-          prompt: `What does \\(b = ${b}\\) mean in this story?`,
-          options: [
-            { key: "correct", text: `the starting amount of ${Y}, when ${X} is 0` },
-            { key: "change", text: `the change in ${Y} per step` },
-            { key: "final", text: `the ${Y} at the end` },
-            { key: "slope", text: "the slope of the line" },
-          ],
-          correctKey: "correct",
+          prompt: `\\(b = ${b}\\) is the starting amount of ${Y}, before anything has happened. To check: what is \\(y\\) when \\(x = 0\\)?`,
+          answer: b,
           hints: [
             `Put \\(x = 0\\) into the equation. What is left?`,
-            `When \\(x = 0\\), \\(y = ${b}\\). That is the amount before anything has happened.`,
+            `Before anything has happened, ${X} is 0 and ${Y} is ${b}, so \\(y = ${b}\\) there too.`,
           ],
-          rng,
         }),
       ],
     };
@@ -558,10 +553,13 @@ export default {
       ],
     };
 
-    // Every log entry from this scenario records which Represent format was used
+    // Every log entry from this scenario records which Represent format was used.
+    // helperCards: the form never gives away m and b's VALUES, so the formula helper
+    // (js/views/formulaHelper.js) may show it at every step.
     return [explore, notice, represent, solve, explain, transfer].map((step) => ({
       ...step,
       logFields: { representFormat: format, solveQuestion },
+      helperCards: ["linear-form"],
     }));
   },
 };

@@ -21,10 +21,11 @@ Every test file runs in its own Node process (`tests/run.mjs`), several at a tim
 | `page/exponential.page.mjs` | The same for exponential |
 | `logic/exponentRules.test.mjs` | Exponent Rules: every story and contrast story, the parameter rules, real BigInt arithmetic for every answer (examples, Solve big and reverse), the typed-rule checker, the misconception and sum-trap options, Transfer (zero, negative, x^3 + x^5 cannot be combined, x^3 + x^3 = 2x^3), hints |
 | `page/exponentRules.page.mjs` | A full Exponent Rules walkthrough for each rule (examples table, typed rule, forms card, sum trap, no graph) |
-| `logic/auth.test.mjs` | The demo sign-in adapter: email checks, the known demo account, sign-up and sign-in, and that no password is ever stored |
-| `page/signin.page.mjs` | The sign-in screen: the three steps in one form, Parry's moods (eyes follow, hides, peeks, jumps, shrugs), error messages, the app and "Hi, name" after signing in, sign out; `dev` checks that `?dev=1` skips it |
-| `logic/researchLog.test.mjs` | The research log module: the context on every entry, time on each item and step, per-scenario clocks, session start/end and resume, class and student codes (an email or name is refused), nothing stored before sign-in, the replaceable storage adapter |
-| `page/researchLog.page.mjs` | The log through the real page (normal and `dev`): session, answers with attempt numbers, hints, step navigation, interest (typed too), concept and scenario events, sign-out, no name or email anywhere |
+| `logic/authClient.test.mjs` | The class code + student code check |
+| `page/signIn.page.mjs` | The sign-in screen: the mascot covers its eyes, shrugs on a wrong code, is happy on a right one, then the app starts |
+| `page/formulaHelper.page.mjs` | The formula helper button: cards per step, never an answer, open/close logged |
+| `logic/researchLog.test.mjs` | The research log module: the context on every entry, time on each item and step, per-scenario clocks, session start and end, class and student codes (an email or a name is refused), nothing stored before sign-in, the replaceable storage adapter |
+| `page/researchLog.page.mjs` | The log through the real page (normal and `dev`): sign in with codes, session, answers with attempt numbers, hints, step navigation, interests (typed too), concept and scenario events, formula helper open/close, session end, no email anywhere |
 | `page/quadratic.page.mjs` | A full quadratic walkthrough (guided story, symmetric table, three-box equation, four graphs, Solve and the zoomed graph, Transfer), every interest and many new scenarios, and the all-at-once page with no step bar for a concept without a flow; fails on **any** page error |
 | `page/focus.page.mjs` | Keyboard focus after redraws: pickers, wrong and right choices, Check, Enter, hints, tables, Next, Back, the step bar and the final card |
 | `page/devMode.page.mjs on` | With `?dev=1`: every step is clickable, and Auto-answer completes every step of every guided concept (linear, exponential, quadratic, exponent rules) |

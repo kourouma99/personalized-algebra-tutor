@@ -6,7 +6,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { JSDOM } from "jsdom";
 
-import { ROOT as dir } from "../helpers.mjs";
+import { ROOT as dir, signInForTests } from "../helpers.mjs";
 const html = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
 const dom = new JSDOM(html, { url: "http://localhost:3000/", pretendToBeVisual: true });
 const { window } = dom;
@@ -26,10 +26,9 @@ const origLog = console.log;
 console.log = (...a) => { if (a[0] !== "response:") origLog(...a); };
 
 const load = (p) => import(pathToFileURL(path.join(dir, p)).href);
-// the app sits behind the demo sign-in: start these tests signed in
-window.sessionStorage.setItem("tutor.demo.session", JSON.stringify({ email: "demo@udmercy.edu", name: "Demo Student" }));
 await load("js/main.js");
 await new Promise((r) => setTimeout(r, 10));
+await signInForTests();
 const { state } = await load("js/state.js");
 const { LINES } = await load("js/views/feedbackText.js");
 const { RULES } = await load("js/concepts/algebra/exponentMath.js");
@@ -81,7 +80,7 @@ async function walk(targetRule, interestIndex) {
   assert.ok($("#scenario h2")?.textContent, "story title");
   assert.ok(story.textContent.includes(String(B)) && !/\{(base|m|n)\}/.test(story.textContent), `story filled in: ${story.textContent}`);
   if (rule === "quotient") assert.ok(/how many .* left/.test(story.textContent), "the quotient story asks its question");
-  assert.equal($$("#step-sequence li").length, 6, "six steps");
+  assert.equal($$("#step-sequence li").length, 5, "five steps (Represent merged into Notice)");
   assert.equal($$("#concept-picker button").find((b) => b.textContent === "Exponent Rules").getAttribute("aria-pressed"), "true", "shown in the picker");
   origLog(`rule: ${rule}, base ${B}, m ${m}, n ${n}, story: ${$("#scenario h2").textContent}`);
 
@@ -104,31 +103,37 @@ async function walk(targetRule, interestIndex) {
   // 2. Notice: a table of examples
   assert.equal($$("#flow .flow-examples tbody tr").length, 4, "4 examples");
   assert.deepEqual($$("#flow .flow-examples th").map((th) => th.textContent), ["Expression", "Written out", rule === "quotient" ? "Factors left" : "Factors in all", "Answer: exponent"]);
-  assert.equal($$("#flow .flow-examples input").length, 8, "8 boxes");
+  const cells = state.flowRun.steps[1].items.filter((i) => i.group);
+  assert.ok(cells.length >= 4 && cells.length <= 6, `4-6 open boxes (1-2 of each column prefilled): ${cells.length}`);
+  assert.equal($$("#flow .flow-examples input").length, cells.length, "one box per open cell");
+  assert.equal($$("#flow .flow-examples td.is-given").length, 8 - cells.length, "prefilled cells shown read-only");
   assert.equal($$("#flow .flow-examples input")[0].inputMode, "decimal");
   assert.ok($("#flow .flow-examples td .katex, #flow .flow-examples td") && $("#flow .flow-examples td").textContent.includes("^{"), "expressions are math");
   assert.equal($$("#flow .flow-item").length, 1, "the question waits for the table");
-  const cells = state.flowRun.steps[1].items.filter((i) => i.group);
-  // a wrong answer in one box, the rest right
+  // a wrong answer in one box, the rest right (an "exponent" column cell, so the hint
+  // text is guaranteed to mention the exponent, regardless of which cells are prefilled)
+  const wrongAt = cells.findIndex((c) => c.col === "exponent");
+  const expectedRow = cells[wrongAt].row + 1;
   const values = cells.map((c) => c.answer);
-  values[3] += 1;
+  values[wrongAt] += 1;
   type(values);
   assert.equal($$("#flow .flow-examples input.is-wrong").length, 1, "one wrong box marked");
   assertLine($("#flow .flow-table-scroll").parentElement.querySelector(".flow-feedback").textContent.replace(/ \(check row.*\)$/, ""), LINES.wrongTable);
-  assert.match($("#flow .flow-feedback").textContent, /\(check row 2\)/);
+  assert.match($("#flow .flow-feedback").textContent, new RegExp(`\\(check row ${expectedRow}\\)`));
   help("Need a hint?").click();
   assert.equal($$("#flow .flow-hint").length, 1, "hint for the wrong box");
   assert.match($$("#flow .flow-hint")[0].textContent, /exponent|factors|answer/);
-  type([cells[3].answer]);
+  type([cells[wrongAt].answer]);
   assert.equal($$("#flow .flow-item").length, 2, "the question about the exponents appears");
   assertLine($("#flow .flow-feedback").textContent, LINES.correct);
   assert.deepEqual($$("#flow .flow-choices button").map((b) => b.textContent).sort(), ["Add them", "Divide them", "Multiply them", "Subtract them"]);
   pick("notice-rule", false);
   assertLine(lastFeedback(), wrongLines);
   pick("notice-rule", true);
-  nav("Next").click();
+  assert.equal($$("#flow .flow-item").length, 3, "the rule question (Represent, merged in) appears next");
 
-  // 3. Represent: type the rule (with letters), then pick the true statement
+  // Represent, merged into the bottom of Notice: type the rule (with letters),
+  // then pick the true statement. Still the same step: Next stays disabled until both are done.
   const box = $("#flow input");
   assert.equal(box.inputMode, "text", "text keyboard for the rule");
   type(["!!"]);
@@ -139,14 +144,15 @@ async function walk(targetRule, interestIndex) {
   type([{ product: "n + m", quotient: "m − n", power: "m × n" }[rule]]);
   assertLine($$("#flow .flow-feedback")[0].textContent, LINES.correct);
   assert.ok(hidden("formula") && hidden("forms"), "rule not shown before Represent is done");
-  assert.equal($$("#flow .flow-choices button").length, 4, "four statements");
-  assert.ok($$("#flow .flow-choices button").some((b) => b.textContent.includes(`x^{${m}} + x^{${n}} = x^{${m + n}}`)), "sum trap statement");
+  const matchButtons = () => [...$$("#flow .flow-choices").at(-1).querySelectorAll("button")];
+  assert.equal(matchButtons().length, 4, "four statements");
+  assert.ok(matchButtons().some((b) => b.textContent.includes(`x^{${m}} + x^{${n}} = x^{${m + n}}`)), "sum trap statement");
   pickKey("represent-match", "sum");
   assertLine(lastFeedback(), wrongLines);
   pick("represent-match", true);
   nav("Next").click();
 
-  // 4. Solve: the rule and the example appear; big and reverse cases
+  // 3. Solve: the rule and the example appear; big and reverse cases
   assert.ok(!hidden("formula") && !hidden("forms") && !hidden("representations"), "rule and example shown after Represent");
   assert.equal($("#formula h2").textContent, "The rule");
   assert.ok($("#formula").textContent.includes("a^{m}"), "general rule");
@@ -162,18 +168,21 @@ async function walk(targetRule, interestIndex) {
   type([reverse.answer]);
   nav("Next").click();
 
-  // 5. Explain
-  assert.equal($$("#flow .flow-choices button").length, 4);
-  assert.ok($$("#flow .flow-choices button").some((b) => b.textContent.includes("x^{3} + x^{4} = x^{7}")), "sum trap option in Explain");
-  pickKey("explain-why", "sum");
+  // 4. Explain: explain-why is a fill-in-the-blank tied to m and n (checked from
+  // code); explain-contrast (the sum trap) stays a multiple-choice question
+  const why = item("explain-why");
+  assert.equal(why.type, "pair", "explain-why has three blanks, not multiple choice");
+  const wrongBlanks = [...why.autoAnswer];
+  wrongBlanks[2] = String(Number(wrongBlanks[2]) + 1);
+  type(wrongBlanks);
   assertLine(lastFeedback(), wrongLines);
-  pick("explain-why", true);
+  type(why.autoAnswer);
   pickKey("explain-contrast", "can");
   assertLine(lastFeedback(), wrongLines);
   pick("explain-contrast", true);
   nav("Next").click();
 
-  // 6. Transfer: no story
+  // 5. Transfer: no story
   assert.ok(hidden("scenario") && hidden("formula") && hidden("forms"), "no story, no rule");
   type([8]);
   type([5]);

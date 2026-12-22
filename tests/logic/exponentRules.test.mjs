@@ -96,7 +96,9 @@ for (let n = 0; n < RUNS; n++) {
   const run = engine.createRun(flow, rules, params, { scenario, values });
   const steps = run.steps;
   const items = Object.fromEntries(steps.flatMap((s) => s.items).map((i) => [i.id, i]));
-  ok(steps.map((s) => s.id).join() === sequenceSteps.map((s) => s.id).join(), "step ids match sequence.js");
+  // 5 of sequence.js's 6 steps: Represent is merged into the bottom of Notice
+  ok(steps.map((s) => s.id).join() === "explore,notice,solve,explain,transfer", "step ids (Represent merged into Notice)");
+  ok(steps.every((s) => sequenceSteps.some((seq) => seq.id === s.id)), "every step id is still one of sequence.js's six");
 
   // 1. Explore: a prediction, then the sum-trap contrast
   const predict = items["explore-predict"];
@@ -109,20 +111,31 @@ for (let n = 0; n < RUNS; n++) {
   ok(contrast.check("no") && !contrast.check("yes"), "two separate amounts: not B^(m+n)");
   ok(contrast.prompt.includes(`${B}^{${m}} + ${B}^{${nn}}`) && !/\{[a-z]+\}/.test(contrast.prompt), `contrast prompt: ${contrast.prompt}`);
 
-  // 2. Notice: 4 rows, count and exponent boxes, then what happens to the exponents
+  // 2. Notice: 4 rows, count and exponent boxes (1-2 of each prefilled by code), then
+  // what happens to the exponents
   const table = steps[1].tables["notice-table"];
   ok(table.kind === "examples" && table.rows.length === 4, "4 examples");
   const cells = steps[1].items.filter((i) => i.group === "notice-table");
-  ok(cells.length === 8 && cells.map((c) => c.row).join() === "0,0,1,1,2,2,3,3", "count and exponent per row");
+  const givenCount = table.rows.filter((r) => r.given.count !== undefined).length;
+  const givenExponent = table.rows.filter((r) => r.given.exponent !== undefined).length;
+  ok(givenCount === 1 || givenCount === 2, `1 or 2 rows prefill "factors": ${givenCount}`);
+  ok(givenExponent === 1 || givenExponent === 2, `1 or 2 rows prefill "exponent": ${givenExponent}`);
+  ok(cells.length === 8 - givenCount - givenExponent, "prefilled cells are not items to answer");
   table.rows.forEach((row, i) => {
     ok(row.m !== row.n && row.m >= 2 && row.n >= 2 && row.m + row.n !== row.m * row.n, "examples tell the rules apart");
     ok(row.answer === resultExponent(rule, row.m, row.n), "row answer");
     const exp = { product: row.m + row.n, quotient: row.m - row.n, power: row.m * row.n }[rule];
     ok(row.answer === exp, "row answer from the formula");
-    // the written-out form really has that many factors in the answer
-    for (const col of ["count", "exp"]) {
-      const cell = items[`notice-ex-${i}-${col}`];
-      ok(cell.check(String(exp)) === true && cell.check(String(exp + 1)) === false && cell.check("") === null, `row ${i} ${col}`);
+    // a prefilled cell shows the right answer already; others are still boxes to check
+    if (row.given.count !== undefined) ok(row.given.count === exp, `row ${i} count prefilled correctly`);
+    else {
+      const cell = items[`notice-ex-${i}-count`];
+      ok(cell.check(String(exp)) === true && cell.check(String(exp + 1)) === false && cell.check("") === null, `row ${i} count`);
+    }
+    if (row.given.exponent !== undefined) ok(row.given.exponent === exp, `row ${i} exponent prefilled correctly`);
+    else {
+      const cell = items[`notice-ex-${i}-exp`];
+      ok(cell.check(String(exp)) === true && cell.check(String(exp + 1)) === false && cell.check("") === null, `row ${i} exp`);
     }
     const factorsOf = (text) => text.replace(/\\frac|\\cdot|[{}()]/g, " ").split(/\s+/).filter((t) => t === String(row.base)).length;
     const written = row.writtenOut;
@@ -134,7 +147,7 @@ for (let n = 0; n < RUNS; n++) {
   const rightKey = { product: "add", quotient: "subtract", power: "multiply" }[rule];
   for (const k of ["add", "subtract", "multiply", "divide"]) ok(how.check(k) === (k === rightKey), `notice-rule ${k}`);
 
-  // 3. Represent: type the rule, then pick the true statement
+  // 3. Represent, merged into the bottom of Notice: type the rule, then pick the true statement
   const typed = items["represent-rule"];
   ok(typed.keyboard === "text" && typed.invalidText.includes("m and n"), "typed rule uses the text keyboard");
   ok(typed.check({ product: "m+n", quotient: "m-n", power: "m*n" }[rule]) === true, "typed rule right");
@@ -145,10 +158,10 @@ for (let n = 0; n < RUNS; n++) {
   ok(match.options.some((o) => o.key === "sum" && o.text.includes(`x^{${m}} + x^{${nn}} = x^{${m + nn}}`)), "sum trap option in Represent");
   const wanted = { product: ["right", "multiply", "bases", "sum"], quotient: ["right", "reversed", "add", "sum"], power: ["right", "add", "partial", "sum"] }[rule];
   ok(match.options.map((o) => o.key).sort().join() === [...wanted].sort().join(), `Represent misconceptions for ${rule}: ${match.options.map((o) => o.key)}`);
-  ok(!steps[2].show.includes("formula") && !steps[2].show.includes("forms"), "the rule is not shown before Represent is done");
+  ok(!steps[1].show.includes("formula") && !steps[1].show.includes("forms"), "the rule is not shown before Notice (incl. Represent) is done");
 
   // 4. Solve: a big case and a reverse case, checked with real arithmetic
-  ok(steps[3].requires.formula === "represent" && steps[3].requires.forms === "represent", "solve holds the formula back");
+  ok(steps[2].requires.formula === "notice" && steps[2].requires.forms === "notice", "solve holds the formula back");
   for (const id of ["solve-big", "solve-reverse"]) {
     const it = items[id];
     const exps = [...it.prompt.matchAll(/\^\{(\d+|\?)\}/g)].map((x) => x[1]);
@@ -172,17 +185,19 @@ for (let n = 0; n < RUNS; n++) {
   }
   ok(items["solve-big"].prompt.includes(`${B}^{`), "solve uses the story's base");
 
-  // 5. Explain: the sum trap is an option, and the contrast has its own question
+  // 5. Explain: a fill-in-the-blank tied to the actual m, n (checked from code); the
+  // sum trap stays a multiple-choice question of its own (explain-contrast)
   const why = items["explain-why"];
-  ok(why.options.length === 4 && why.check("right") && ["sum"].every((k) => !why.check(k)), "explain-why");
-  ok(why.options.some((o) => o.key === "sum" && o.text.includes("x^{3} + x^{4} = x^{7}")), "sum trap option in Explain");
-  ok(why.options.filter((o) => why.check(o.key)).length === 1, "one right explanation");
+  ok(why.type === "pair" && why.partLabels.length === 3, "explain-why: three blanks");
+  ok(why.check([String(m), String(nn), String(answer)]) === true, "explain-why right answer");
+  ok(why.check([String(m), String(nn), String(answer + 1)]) === false, "explain-why wrong total");
+  ok(why.check([String(m), String(nn)]) === null, "explain-why missing blank not counted");
   const contrastWhy = items["explain-contrast"];
   ok(contrastWhy.check("right") && !contrastWhy.check("can") && contrastWhy.options.length === 4, "explain-contrast");
   ok(contrastWhy.prompt.includes(`${B}^{${m}} + ${B}^{${nn}}`) && !/\{[a-z]+\}/.test(contrastWhy.prompt), "contrast story shown again");
 
   // 6. Transfer: variables, no story, zero and negative exponents, the sum trap
-  ok(steps[5].show.length === 0, "no story in Transfer");
+  ok(steps[4].show.length === 0, "no story in Transfer");
   const T = (id, expected) => ok(items[id].check(String(expected)) === true && items[id].check(String(expected + 1)) === false, `${id} = ${expected}`);
   T("transfer-product", 8); T("transfer-quotient", 5); T("transfer-power", 6); T("transfer-zero", 0); T("transfer-negative", -3);
   ok(items["transfer-negative"].check("−3") === true, "typographic minus accepted");
@@ -195,7 +210,7 @@ for (let n = 0; n < RUNS; n++) {
   const same = items["transfer-same"];
   ok(same.check("right") && same.options.find((o) => o.key === "right").text.includes("2x^{3}"), "x^3 + x^3 = 2x^3");
   ok(2 ** 3 + 2 ** 3 === 2 * 2 ** 3, "2x^3 arithmetic");
-  ok(steps[5].items.map((i) => i.id).join() === "transfer-product,transfer-quotient,transfer-power,transfer-zero,transfer-negative,transfer-sum,transfer-same", "transfer items in order");
+  ok(steps[4].items.map((i) => i.id).join() === "transfer-product,transfer-quotient,transfer-power,transfer-zero,transfer-negative,transfer-sum,transfer-same", "transfer items in order");
 
   // Dev auto-answers are all correct
   for (const it of Object.values(items)) ok(it.check(engine.autoAnswerFor(it)) === true, `auto-answer ${it.id}`);
@@ -222,27 +237,40 @@ console.log("rules:", seenRules, "bases:", seenBases);
 {
   const params = { base: 2, m: 3, n: 4, rule: 0 };
   const run = engine.createRun(flow, rules, params, {});
-  const { entries } = engine.submitGroup(run, 1, [["notice-ex-0-count", "5"], ["notice-ex-0-exp", "6"], ["notice-ex-1-count", ""]]);
-  ok(entries.length === 2 && entries[0].correct === true && entries[1].correct === false, "table answers logged");
-  ok(engine.getProgress(run, "notice-ex-1-count").attempts === 0, "blank box not counted");
-  ok(engine.visibleItems(run, 1).length === 8, "the whole table is one unit; the question comes after it");
-  for (let i = 0; i < 4; i++) engine.submitGroup(run, 1, [[`notice-ex-${i}-count`, String({ 0: 5, 1: 5, 2: 7, 3: 6 }[i])], [`notice-ex-${i}-exp`, String({ 0: 5, 1: 5, 2: 7, 3: 6 }[i])]]);
+  const table = run.steps[1].tables["notice-table"];
+  const rowAnswers = { 0: 5, 1: 5, 2: 7, 3: 6 };
+  const openItems = run.steps[1].items.filter((it) => it.group === "notice-table");
+
+  // prefilled cells already show the right answer; they are not something to check
+  table.rows.forEach((row, i) => {
+    if (row.given.count !== undefined) ok(row.given.count === rowAnswers[i], `row ${i} count prefilled`);
+    if (row.given.exponent !== undefined) ok(row.given.exponent === rowAnswers[i], `row ${i} exponent prefilled`);
+  });
+  ok(openItems.length >= 2 && openItems.length <= 6, `2-6 cells left to answer: ${openItems.length}`);
+
+  engine.submitGroup(run, 1, [[openItems[0].id, "999"]]);
+  ok(engine.getProgress(run, openItems[0].id).feedback.kind === "wrong", "wrong cell flagged");
+  engine.submitGroup(run, 1, [[openItems[1].id, ""]]);
+  ok(engine.getProgress(run, openItems[1].id).attempts === 0, "blank box not counted");
+  ok(engine.visibleItems(run, 1).length === openItems.length, "the whole table is one unit; the question comes after it");
+  const { entries } = engine.submitGroup(run, 1, openItems.map((it) => [it.id, String(rowAnswers[it.row])]));
+  ok(entries.every((e) => e.correct === true), "table answers logged");
   ok(engine.visibleItems(run, 1).some((i) => i.id === "notice-rule"), "question appears when the table is done");
   ok(engine.submitAnswer(run, 1, "notice-rule", "multiply").status === "wrong", "multiplying the exponents is wrong for a product");
 
-  const typed = engine.submitAnswer(run, 2, "represent-rule", "m*n");
-  ok(typed.status === "wrong" && engine.submitAnswer(run, 2, "represent-rule", "!!").status === "invalid", "typed rule wrong / unreadable");
-  ok(engine.submitAnswer(run, 2, "represent-rule", "n + m").status === "correct", "typed rule right");
-  ok(engine.submitAnswer(run, 2, "represent-rule", "m+n").status === "correct-again", "typed rule can be answered again");
-  ok(engine.skipStep(run, 4).entry.type === "skip", "skip works");
-  const r = engine.revealAnswer(run, 2, "represent-match");
+  const typed = engine.submitAnswer(run, 1, "represent-rule", "m*n");
+  ok(typed.status === "wrong" && engine.submitAnswer(run, 1, "represent-rule", "!!").status === "invalid", "typed rule wrong / unreadable");
+  ok(engine.submitAnswer(run, 1, "represent-rule", "n + m").status === "correct", "typed rule right");
+  ok(engine.submitAnswer(run, 1, "represent-rule", "m+n").status === "correct-again", "typed rule can be answered again");
+  ok(engine.skipStep(run, 3).entry.type === "skip", "skip works"); // step 3 = Explain
+  const r = engine.revealAnswer(run, 1, "represent-match");
   ok(r.entry === null, "answer only after the hints");
 }
 
 // Custom wording is never needed: no scenario still builds a full worksheet
 {
   const run = engine.createRun(flow, rules, { base: 10, m: 6, n: 3, rule: 1 }, {});
-  ok(run.steps.length === 6 && run.steps.every((s) => s.items.length > 0), "no scenario: six steps");
+  ok(run.steps.length === 5 && run.steps.every((s) => s.items.length > 0), "no scenario: five steps (Represent merged into Notice)");
   ok(!/\{[a-z]+\}/.test(run.steps[0].items[1].prompt), "fallback contrast filled in");
 }
 console.log(`\nAll ${checks} exponent rules checks passed.`);

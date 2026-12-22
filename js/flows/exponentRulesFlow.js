@@ -10,15 +10,16 @@
     quotient  a^m ÷ a^n = a^(m−n)   start with a^m, divide by a, n times
     power     (a^m)^n   = a^(m·n)   an m-step growth happens n times in a row
 
-  Steps (same order as core/sequence.js):
-    1. Explore   — predict the total change; then a "two separate amounts" prediction
-    2. Notice    — a table of small examples: count the factors, write the exponent;
-                   then "what do you do to the exponents?"
-    3. Represent — type the general rule, then pick the true statement (misconceptions)
-    4. Solve     — a big case, then a reverse case (a missing exponent on the left)
-    5. Explain   — why does the rule work? why can't a SUM be combined?
-    6. Transfer  — variables, no story: x^3·x^5, x^9÷x^4, (x^2)^3, x^4÷x^4, x^2÷x^5,
-                   x^3 + x^5 (cannot be combined), x^3 + x^3 = 2x^3
+  Steps: 5 of core/sequence.js's 6, since Represent is merged into the bottom of Notice
+  (same small-chunk reveal: the rule question appears once the table is done).
+    1. Explore — predict the total change; then a "two separate amounts" prediction
+    2. Notice  — a table of small examples: count the factors, write the exponent;
+                 then "what do you do to the exponents?"; then (Represent, merged in)
+                 type the general rule, and pick the true statement (misconceptions)
+    3. Solve   — a big case, then a reverse case (a missing exponent on the left)
+    4. Explain — why does the rule work? why can't a SUM be combined?
+    5. Transfer — variables, no story: x^3·x^5, x^9÷x^4, (x^2)^3, x^4÷x^4, x^2÷x^5,
+                  x^3 + x^5 (cannot be combined), x^3 + x^3 = 2x^3
 
   The sum trap: x^m + x^n is NOT x^(m+n). Exponents are added only when two powers
   are MULTIPLIED (one process repeated); adding two separate amounts is different.
@@ -27,7 +28,7 @@
   have a `contrast` story (two separate amounts added); there is a plain fallback.
 */
 
-import { choiceItem, numberItem, fill } from "./flowHelpers.js";
+import { choiceItem, numberItem, pairItem, fill, shuffle, range } from "./flowHelpers.js";
 import { ruleName, resultExponent, expressionLatex, writtenOutLatex } from "../concepts/algebra/exponentMath.js";
 
 // Small examples for the Notice table: [base, m, n]. m ≠ n, and never m = n = 2,
@@ -163,6 +164,18 @@ export default {
       n: q,
       answer: resultExponent(rule, p, q),
     }));
+
+    // A row or two of each column is filled in by code already, as a worked example.
+    // The "factors" and "exponent" columns are picked independently, so the rows don't
+    // have to match (e.g. row 1's count is given, but row 3's exponent is).
+    const pickRows = (howMany) => new Set(shuffle(range(0, rows.length - 1), rng).slice(0, howMany));
+    const prefillCount = pickRows(1 + Math.floor(rng() * 2)); // 1 or 2 rows
+    const prefillExponent = pickRows(1 + Math.floor(rng() * 2));
+    rows.forEach((row, i) => {
+      row.given = {};
+      if (prefillCount.has(i)) row.given.count = row.answer;
+      if (prefillExponent.has(i)) row.given.exponent = row.answer;
+    });
     const countHints = (row) => ({
       product: [
         `Count every ${row.base} in the written-out form. Don't skip any group.`,
@@ -181,69 +194,41 @@ export default {
       "The exponent counts how many times the base is multiplied. How many factors does the answer have?",
       `The answer is ${row.base} multiplied by itself as many times as you counted, so that count is the exponent.`,
     ];
-    const noticeItems = rows.flatMap((row, i) => [
-      numberItem({
-        id: `notice-ex-${i}-count`,
-        prompt: `Row ${i + 1}: how many factors?`,
-        answer: row.answer,
-        group: "notice-table",
-        row: i,
-        col: "count",
-        hints: countHints(row),
-      }),
-      numberItem({
-        id: `notice-ex-${i}-exp`,
-        prompt: `Row ${i + 1}: the exponent of the answer`,
-        answer: row.answer,
-        group: "notice-table",
-        row: i,
-        col: "exponent",
-        hints: exponentHints(row),
-      }),
-    ]);
+    const noticeItems = rows.flatMap((row, i) => {
+      const items = [];
+      if (row.given.count === undefined) {
+        items.push(
+          numberItem({
+            id: `notice-ex-${i}-count`,
+            prompt: `Row ${i + 1}: how many factors?`,
+            answer: row.answer,
+            group: "notice-table",
+            row: i,
+            col: "count",
+            hints: countHints(row),
+          })
+        );
+      }
+      if (row.given.exponent === undefined) {
+        items.push(
+          numberItem({
+            id: `notice-ex-${i}-exp`,
+            prompt: `Row ${i + 1}: the exponent of the answer`,
+            answer: row.answer,
+            group: "notice-table",
+            row: i,
+            col: "exponent",
+            hints: exponentHints(row),
+          })
+        );
+      }
+      return items;
+    });
     const first = rows[0];
-    const notice = {
-      id: "notice",
-      instructions: "Look at small examples of the same rule and look for a pattern.",
-      show: ["story"],
-      tables: {
-        "notice-table": {
-          kind: "examples",
-          prompt:
-            rule === "quotient"
-              ? "Cancel the matching factors, then count the factors that are left and write the answer as one power."
-              : "Count the factors in the written-out form and write the answer as one power.",
-          columns: {
-            expression: "Expression",
-            writtenOut: "Written out",
-            count: rule === "quotient" ? "Factors left" : "Factors in all",
-            exponent: "Answer: exponent",
-          },
-          rows,
-        },
-      },
-      items: [
-        ...noticeItems,
-        choiceItem({
-          id: "notice-rule",
-          prompt: "What do you do to the two exponents to get the exponent of the answer?",
-          options: [
-            { key: "add", text: "Add them" },
-            { key: "subtract", text: "Subtract them" },
-            { key: "multiply", text: "Multiply them" },
-            { key: "divide", text: "Divide them" },
-          ],
-          correctKey: ruleWord, // "add" | "subtract" | "multiply" (also the option keys)
-          hints: [
-            "Look at your table. Compare the two exponents in each expression with the exponent you wrote.",
-            `In the first row, the exponents ${first.m} and ${first.n} turned into ${first.answer}. Which operation does that?`,
-          ],
-          rng,
-        }),
-      ],
-    };
 
     // ---- 3. Represent: type the general rule, then pick the true statement ----
+    // (merged into the bottom of Notice, below: same small-chunk reveal, so the rule
+    // question appears only once the table is done)
     const lhs = { product: "a^{m} \\cdot a^{n}", quotient: "a^{m} \\div a^{n}", power: "(a^{m})^{n}" }[rule];
     const ruleAnswer = { product: "m+n", quotient: "m-n", power: "m \\cdot n" }[rule];
     const ruleHints = {
@@ -282,11 +267,46 @@ export default {
       ],
     }[rule];
 
-    const represent = {
-      id: "represent",
-      instructions: "Turn the pattern into a rule that works for any base.",
+    const notice = {
+      id: "notice",
+      instructions:
+        "Look at small examples of the same rule, find the pattern, then turn it into a rule that works for any base.",
       show: ["story"],
+      tables: {
+        "notice-table": {
+          kind: "examples",
+          prompt:
+            rule === "quotient"
+              ? "Cancel the matching factors, then count the factors that are left and write the answer as one power."
+              : "Count the factors in the written-out form and write the answer as one power.",
+          columns: {
+            expression: "Expression",
+            writtenOut: "Written out",
+            count: rule === "quotient" ? "Factors left" : "Factors in all",
+            exponent: "Answer: exponent",
+          },
+          rows,
+        },
+      },
       items: [
+        ...noticeItems,
+        choiceItem({
+          id: "notice-rule",
+          prompt: "What do you do to the two exponents to get the exponent of the answer?",
+          options: [
+            { key: "add", text: "Add them" },
+            { key: "subtract", text: "Subtract them" },
+            { key: "multiply", text: "Multiply them" },
+            { key: "divide", text: "Divide them" },
+          ],
+          correctKey: ruleWord, // "add" | "subtract" | "multiply" (also the option keys)
+          hints: [
+            "Look at your table. Compare the two exponents in each expression with the exponent you wrote.",
+            `In the first row, the exponents ${first.m} and ${first.n} turned into ${first.answer}. Which operation does that?`,
+          ],
+          rng,
+        }),
+        // Represent, merged in: the rule question appears once the table above is done
         {
           id: "represent-rule",
           move: "pattern-to-rule",
@@ -349,7 +369,7 @@ export default {
       return {
         instructions: "Use your rule on bigger numbers. Then work backwards.",
         show: ["story", "formula", "forms"],
-        requires: { formula: "represent", forms: "represent" },
+        requires: { formula: "notice", forms: "notice" },
         items: [
           numberItem({
             id: "solve-big",
@@ -368,43 +388,46 @@ export default {
     }
 
     // ---- 5. Explain ----
-    const whyOptions = {
-      product: [
-        { key: "right", text: "Each exponent counts how many times the base is multiplied. Multiplying the two powers puts the two counts together, so you add them." },
-        { key: "multiply", text: "Each exponent counts factors, so multiplying the powers means multiplying the exponents." },
-        { key: "keep", text: "The bigger exponent already includes the smaller one, so you keep the bigger one." },
-      ],
-      quotient: [
-        { key: "right", text: "Each exponent counts how many times the base is multiplied. Dividing cancels one factor on top for every factor on the bottom, so you subtract the counts." },
-        { key: "add", text: "Dividing by the base adds one more factor each time, so you add the counts." },
-        { key: "reversed", text: "You subtract the bottom exponent from the top one, and the order doesn't matter." },
-      ],
-      power: [
-        { key: "right", text: tex("(a^{m})^{n}") + " means " + tex("n") + " groups with " + tex("m") + " factors in each group, so there are " + tex("m \\cdot n") + " factors in all." },
-        { key: "add", text: "Both exponents count the same factors, so you add the counts." },
-        { key: "partial", text: "The inner exponent is already counted, so only the outer exponent changes the answer." },
-      ],
+    // Fill-in-the-blank, tied to the actual m and n: counting factors is why the rule
+    // works, so the student fills in the same arithmetic the rule does (+, -, or ×).
+    const explainFill = {
+      product: {
+        prompt: `Explain why you add the exponents in \\(${here}\\): it is multiplied by ${B}, ${m} times then ${n} more times. Fill in the blank:`,
+        parts: ["", "+", "="],
+        after: " times in all",
+      },
+      quotient: {
+        prompt: `Explain why you subtract the exponents in \\(${here}\\): it starts with ${m} factors of ${B}, and ${n} of them are divided out. Fill in the blank:`,
+        parts: ["", "-", "="],
+        after: " factors remain",
+      },
+      power: {
+        prompt: `Explain why you multiply the exponents in \\(${here}\\): that's ${n} groups of ${m} factors of ${B}. Fill in the blank:`,
+        parts: ["", "\\times", "="],
+        after: " factors in all",
+      },
     }[rule];
     const explain = {
       id: "explain",
       instructions: "Explain why the rule works, and when it does not.",
       show: ["story", "formula", "forms"],
-      requires: { formula: "represent", forms: "represent" },
+      requires: { formula: "notice", forms: "notice" },
       items: [
-        choiceItem({
+        pairItem({
           id: "explain-why",
-          prompt: `Why do you ${ruleWord} the exponents in ${tex(here)}?`,
-          options: [...whyOptions, { key: "sum", text: `Because ${tex(sumTrap(3, 4))}.` }],
-          correctKey: "right",
+          prompt: explainFill.prompt,
+          parts: explainFill.parts,
+          after: explainFill.after,
+          partLabels: ["first exponent", "second exponent", "total"],
+          answers: [m, n, answer],
           hints: [
-            `Write ${tex(here)} out as factors. What does each exponent count?`,
+            `Write \\(${here}\\) out as factors. What does each exponent count?`,
             rule === "product"
               ? "Multiplying the two powers means all the factors are multiplied together. Count them in all."
               : rule === "quotient"
                 ? "Each factor on the bottom cancels one factor on the top. Count what is left."
                 : "The inner power is repeated, as many times as the outer exponent says. Count all the factors.",
           ],
-          rng,
         }),
         choiceItem({
           id: "explain-contrast",
@@ -488,6 +511,13 @@ export default {
       ],
     };
 
-    return [explore, notice, represent, solve, explain, transfer];
+    // helperCards (js/views/formulaHelper.js): Explore and Notice (which now includes
+    // Represent) may only show "exponent-notation" (what a^n means), never "rule" —
+    // the very thing Notice/Represent is discovering. Solve, Explain and Transfer may
+    // show both, the same point the formula view itself is allowed to show the rule.
+    return [explore, notice, solve, explain, transfer].map((step) => ({
+      ...step,
+      helperCards: ["explore", "notice"].includes(step.id) ? ["exponent-notation"] : ["exponent-notation", "rule"],
+    }));
   },
 };

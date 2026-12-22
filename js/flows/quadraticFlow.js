@@ -339,21 +339,16 @@ export default {
           ],
           rng,
         }),
-        choiceItem({
+        // Fill-in-the-blank, tied to the actual numbers: k is the extreme y-value, which
+        // is the same number as y when x = h.
+        numberItem({
           id: "explain-k",
-          prompt: `What does \\(k = ${k}\\) mean in this story?`,
-          options: [
-            { key: "correct", text: `the ${Yname} at the ${extreme} point` },
-            { key: "h-meaning", text: `the number of ${steps} until the ${extreme} point` },
-            { key: "start", text: `the starting ${Yname}` },
-            { key: "step", text: `how much the ${Yname} changes each step` },
-          ],
-          correctKey: "correct",
+          prompt: `\\(k = ${k}\\) is the ${extreme} ${Yname}. To check: what is \\(y\\) when \\(x = ${h}\\)?`,
+          answer: k,
           hints: [
             "Put \\(x = h\\) into the equation: \\((h - h)^2 = 0\\), so what is left?",
-            `At the ${extreme} point, \\(y = ${k}\\). That is the ${extreme} ${Yname}.`,
+            `\\(y = a \\cdot 0 + k = k = ${k}\\).`,
           ],
-          rng,
         }),
       ],
     };
@@ -407,9 +402,12 @@ export default {
       ],
     };
 
+    // helperCards: the vertex form never gives away h and k's VALUES, so the formula
+    // helper (js/views/formulaHelper.js) may show it at every step.
     return [explore, notice, represent, solve, explain, transfer].map((step) => ({
       ...step,
       logFields: { representFormat: "both", solveQuestion },
+      helperCards: ["vertex-form"],
     }));
   },
 };

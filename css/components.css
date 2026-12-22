@@ -218,6 +218,12 @@
   margin-top: 8px;
   font-weight: 700;
 }
+#scenario .scenario-variables {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--color-muted);
+}
 /* In the guided worksheet the story stays pinned at the top while working */
 .container:has(> #flow:not([hidden])) > #scenario {
   position: sticky;
@@ -423,6 +429,10 @@
 }
 .flow-table td.is-unknown {
   color: var(--color-muted);
+}
+.flow-table td.is-given {
+  background: var(--color-ink-soft);
+  font-style: italic;
 }
 
 /* ---------- Feedback ---------- */
@@ -746,198 +756,380 @@
   }
 }
 
-/* ---------- Sign-in demo (views/signIn.js) and Parry (views/parry.js) ---------- */
-.signin {
-  display: flex;
-  justify-content: center;
-  padding: var(--space);
+/* ---------- Mascot (sign-in screen + formula helper button; js/views/mascot.js) ---------- */
+.mascot {
+  width: 100px;
+  height: 100px;
+  display: inline-block;
 }
-.signin[hidden] { display: none; }
-.signin-card {
-  position: relative;
+.mascot-svg {
   width: 100%;
-  max-width: 440px;
-  padding-top: 44px;
-}
-.signin-title {
-  margin: 0 0 4px;
-  text-align: center;
-}
-.demo-badge {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  padding: 2px 10px;
-  border: 1px dashed var(--color-orange);
-  border-radius: var(--radius-pill);
-  background: var(--color-orange-soft);
-  color: var(--color-orange);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-.parry-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.parry {
-  position: relative;
-  width: 140px;
-}
-.parry-svg {
-  display: block;
-  width: 100%;
-  height: auto;
+  height: 100%;
   overflow: visible;
 }
-.parry-shape {
-  fill: var(--color-ink-soft);
-  stroke: var(--color-ink);
-  stroke-width: 4;
-  stroke-linejoin: round;
+.mascot-shadow {
+  fill: rgba(60, 48, 20, 0.15);
 }
-.parry-eye-white {
-  fill: #fff;
-  stroke: var(--color-ink);
-  stroke-width: 2.5;
+.mascot-body {
+  fill: var(--color-sticky);
+  stroke: var(--color-sticky-edge);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
 }
-.parry-pupil {
+.mascot-eye {
   fill: var(--color-text);
-  transform: translate(var(--look-x, 0px), var(--look-y, 0px));
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.15s ease;
 }
-.eye-happy,
-.mouth-happy,
-.mouth-shrug {
+.mascot-mouth {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.15s ease;
+}
+.mascot-cheek {
+  fill: var(--color-orange-soft);
+  opacity: 0.8;
+}
+.mascot-hand {
+  fill: var(--color-sticky);
+  stroke: var(--color-sticky-edge);
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+/* covering: hands slide up over the eyes (typing something private) */
+.mascot.is-covering .mascot-hand {
+  opacity: 1;
+}
+.mascot.is-covering .mascot-hand.left {
+  transform: translate(20px, -10px);
+}
+.mascot.is-covering .mascot-hand.right {
+  transform: translate(-20px, -10px);
+}
+.mascot.is-covering .mascot-eye {
+  transform: scaleY(0.1);
+}
+
+/* happy: eyes squeezed shut, big smile (a little jump is added below, motion allowing) */
+.mascot.is-happy .mascot-eye {
+  transform: scaleY(0.15);
+}
+.mascot.is-happy .mascot-mouth {
+  transform: scaleY(1.3);
+}
+
+/* shrug: one hand up, eyes narrow, a tilted body (something went wrong) */
+.mascot.is-shrug .mascot-eye {
+  transform: scaleY(0.5);
+}
+.mascot.is-shrug .mascot-hand.right {
+  opacity: 1;
+  transform: translate(-6px, -26px) rotate(-20deg);
+}
+.mascot.is-shrug .mascot-body {
+  transform: rotate(-4deg);
+}
+.mascot.is-shrug .mascot-mouth {
+  transform: scaleY(0.4) translateY(4px);
+}
+
+/* wave: one hand up near the head, waving (hover on the formula helper button) */
+.mascot.is-wave .mascot-hand.right {
+  opacity: 1;
+  transform: translate(-4px, -30px);
+}
+.mascot.is-wave .mascot-mouth {
+  transform: scaleY(1.15);
+}
+
+/* salute: one hand flat near the brow, a small nod (closing the formula helper) */
+.mascot.is-salute .mascot-hand.right {
+  opacity: 1;
+  transform: translate(2px, -24px) rotate(10deg);
+}
+.mascot.is-salute .mascot-eye {
+  transform: scaleY(0.6);
+}
+
+/* peeking: leans out of the corner (idle only, now and then) */
+.mascot.is-idle.is-peeking {
+  transform: translateX(-6px) rotate(-6deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascot {
+    transition: transform 0.3s ease;
+  }
+  .mascot.is-idle .mascot-eye {
+    animation: mascot-blink 5s ease-in-out infinite;
+  }
+  .mascot.is-idle .mascot-eye.right {
+    animation-delay: 0.1s;
+  }
+  .mascot.is-idle .mascot-body {
+    animation: mascot-wiggle 7s ease-in-out infinite;
+  }
+  .mascot.is-happy {
+    animation: mascot-jump 0.5s ease-out;
+  }
+  .mascot.is-shrug .mascot-body {
+    animation: mascot-shrug-shake 0.4s ease-in-out;
+  }
+  .mascot.is-wave .mascot-hand.right {
+    animation: mascot-wave 0.6s ease-in-out infinite;
+  }
+}
+@keyframes mascot-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
+}
+@keyframes mascot-wiggle {
+  0%, 85%, 100% { transform: rotate(0deg); }
+  90% { transform: rotate(-3deg); }
+  94% { transform: rotate(3deg); }
+}
+@keyframes mascot-jump {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-14px); }
+  70% { transform: translateY(2px); }
+  100% { transform: translateY(0); }
+}
+@keyframes mascot-shrug-shake {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes mascot-wave {
+  0%, 100% { transform: translate(-4px, -30px) rotate(0deg); }
+  50% { transform: translate(-4px, -30px) rotate(18deg); }
+}
+
+/* ---------- Sign-in screen (js/views/signIn.js) ---------- */
+.signin-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space);
+  background: var(--color-paper);
+}
+.signin-screen[hidden] {
   display: none;
 }
-.eye-happy,
-.mouth {
-  stroke: var(--color-ink);
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.mouth-happy { fill: #fff; }
-.parry-cheek {
-  fill: var(--color-orange-soft);
-  opacity: 0.9;
-}
-.parry-hand {
-  fill: var(--color-sticky);
-  stroke: var(--color-ink);
-  stroke-width: 3;
-}
-/* moods: faces swap with no movement needed (reduced motion shows just these) */
-[data-mood="happy"] .eye-open,
-[data-mood="happy"] .mouth-smile,
-[data-mood="shrug"] .mouth-smile { display: none; }
-[data-mood="happy"] .eye-happy,
-[data-mood="happy"] .mouth-happy,
-[data-mood="shrug"] .mouth-shrug { display: block; }
-[data-mood="hiding"] .hand-left,
-[data-mood="peeking"] .hand-left { transform: translate(34px, -52px); }
-[data-mood="hiding"] .hand-right { transform: translate(-34px, -52px); }
-[data-mood="peeking"] .hand-right { transform: translate(-22px, -38px); }
-[data-mood="shrug"] .hand-left { transform: translate(-10px, -14px); }
-[data-mood="shrug"] .hand-right { transform: translate(10px, -14px); }
-.parry .confetti {
-  left: 50%;
-  top: 35%;
-}
-.parry-bubble {
-  position: relative;
-  margin: 0;
-  max-width: 100%;
-  min-height: 2.4em;
-  padding: 8px 14px;
-  border: 1px solid var(--color-sticky-edge);
+.signin-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-sticky);
-  color: var(--color-text);
+  box-shadow: var(--shadow-paper);
+  padding: calc(var(--space) * 1.5);
+  max-width: 380px;
+  width: 100%;
   text-align: center;
 }
-.signin-prompt {
-  margin: 0 0 6px;
+.signin-mascot {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.signin-card h2 {
+  margin: 0 0 4px;
   font-family: var(--font-hand);
-  font-size: 1.3rem;
   color: var(--color-ink-dark);
 }
-.signin-who {
-  margin: 0 0 12px;
-  overflow-wrap: anywhere;
+.signin-sub {
+  color: var(--color-muted);
+  font-size: 0.95rem;
+  margin: 0 0 var(--space);
+}
+.signin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
 }
 .signin-field {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-bottom: 12px;
-}
-.signin-field label {
   font-weight: 700;
-}
-.signin-input {
-  font: inherit;
-  padding: 8px 12px;
-  border: 2px solid var(--color-control-border);
-  border-radius: var(--radius);
-  background: #fff;
   color: var(--color-text);
+  font-size: 0.9rem;
 }
-.signin-input[aria-invalid="true"] {
-  border-color: var(--color-red);
-  background: var(--color-red-soft);
+.signin-field input {
+  font: inherit;
+  font-weight: 400;
+  padding: 10px 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
 }
-.signin-show {
-  display: block;
-  margin-bottom: 8px;
+.signin-field input:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 1px;
 }
 .signin-error {
-  min-height: 1.4em;
-  margin: 4px 0 10px;
+  min-height: 1.2em;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+.signin-error.is-error {
   color: var(--color-red);
   font-weight: 700;
 }
-.signin-form .btn {
+
+/* ---------- Formula helper (js/views/formulaHelper.js) ---------- */
+.formula-helper {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 500;
+}
+.formula-helper[hidden] {
+  display: none;
+}
+.formula-helper-btn {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-paper);
+  cursor: pointer;
+}
+.formula-helper-btn:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.formula-helper-btn .mascot {
   width: 100%;
+  height: 100%;
 }
-.signin-hint {
-  margin: 12px 0 0;
-  color: var(--color-muted);
-  font-size: 0.9rem;
-  text-align: center;
+.formula-helper-hint {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  white-space: nowrap;
+  background: var(--color-ink-dark);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  pointer-events: none;
 }
-.user-bar {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 8px;
-}
-.user-greeting {
-  font-family: var(--font-hand);
-  font-size: 1.3rem;
-  color: var(--color-ink-dark);
+.formula-helper-btn:hover .formula-helper-hint,
+.formula-helper-btn:focus-visible .formula-helper-hint {
+  opacity: 1;
+  transform: translateY(0);
 }
 
-/* motion only when the student allows it */
+.formula-helper-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  width: min(300px, calc(100vw - 32px));
+  max-height: 70vh;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-paper);
+  padding: 14px;
+}
+.formula-helper-panel[hidden] {
+  display: none;
+}
+.formula-helper-panel:focus-visible,
+.formula-helper-panel:focus {
+  outline: none;
+}
+/* The line and the close button sit side by side, each in their own column, so
+   the button always has its own space and never sits over the text. */
+.formula-helper-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+.formula-helper-close {
+  flex: none;
+  background: none;
+  border: none;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-muted);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: var(--radius);
+}
+.formula-helper-close:hover,
+.formula-helper-close:focus-visible {
+  background: var(--color-ink-soft);
+  color: var(--color-ink-dark);
+  outline: none;
+}
+.formula-helper-line {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-style: italic;
+  color: var(--color-muted);
+}
+.formula-helper-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.formula-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-ink-soft);
+  padding: 8px 10px;
+}
+.formula-card-math {
+  text-align: center;
+  margin-bottom: 6px;
+}
+.formula-card-sentence {
+  margin: 2px 0;
+  font-size: 0.88rem;
+  color: var(--color-text);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .parry { animation: parry-bounce-in 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
-  .parry.is-jumping { animation: parry-jump 0.8s ease-out; }
-  .parry-pupil { transition: transform 0.15s ease-out; }
-  .parry-hand { transition: transform 0.3s ease-out; }
+  .formula-helper-panel:not([hidden]) {
+    animation: helper-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
 }
-@keyframes parry-bounce-in {
-  0% { transform: translateY(-120px) scale(0.8, 1.15); opacity: 0; }
-  55% { transform: translateY(0) scale(1.15, 0.85); opacity: 1; }
-  75% { transform: translateY(-18px) scale(0.95, 1.05); }
-  100% { transform: translateY(0) scale(1); }
+@keyframes helper-pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
 }
-@keyframes parry-jump {
-  0%, 100% { transform: translateY(0); }
-  30% { transform: translateY(-34px) scale(0.95, 1.08); }
-  55% { transform: translateY(0) scale(1.1, 0.9); }
-  75% { transform: translateY(-14px); }
+
+@media (max-width: 400px) {
+  .formula-helper {
+    right: 10px;
+    bottom: 10px;
+  }
+  .formula-helper-btn {
+    width: 56px;
+    height: 56px;
+  }
 }

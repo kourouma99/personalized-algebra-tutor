@@ -34,18 +34,17 @@ L.setContext(() => screen);
 const before = L.log({ type: "answer", item: "a", answer: "1", correct: true, attempts: 1 });
 ok(stored.length === 0 && before.sessionId === null, "no session: nothing stored");
 
-// codes: only short codes, never an email or a name
-ok(L.loadParticipant("?class=ABC123&student=S07").classCode === "ABC123", "class code from the URL");
-ok(L.loadParticipant("").studentCode === "S07", "codes are remembered");
-const bad = L.loadParticipant("?class=me@school.edu&student=Kim Lee");
+// codes (from the sign-in screen): only short codes, never an email or a name
+ok(L.setParticipant({ classCode: "DEMO", studentCode: "MATH-4821" }).studentCode === "MATH-4821", "codes as typed at sign-in");
+const bad = L.setParticipant({ classCode: "me@school.edu", studentCode: "Kim Lee" });
 ok(bad.classCode === null && bad.studentCode === null, "an email or a name with a space is refused");
-L.loadParticipant("?class=ABC123&student=S07");
+ok(!("loadParticipant" in L), "the codes no longer come from the URL");
+L.setParticipant({ classCode: "ABC123", studentCode: "S07" });
 
 // session start
 const start = L.startSession({ dev: false });
 ok(/^[0-9a-f-]{32,36}$/.test(start.sessionId) && start.sessionId === L.sessionId(), "random session id");
-ok(start.type === "session_start" && start.resumed === false && start.seq === 1, "session_start");
-ok(globalThis.sessionStorage.getItem("tutor.research.sessionId") === start.sessionId, "kept for a reload of the tab");
+ok(start.type === "session_start" && start.seq === 1, "session_start");
 
 // every entry gets the context
 t += 4000;
@@ -102,18 +101,18 @@ ok(skip.unfinished.join() === "c" && auto.items.join() === "x", "skip and autofi
 
 // session end, with the time per step
 t += 1000;
-const end = L.endSession("sign_out");
-ok(end.type === "session_end" && end.reason === "sign_out" && end.activeMs > 0 && typeof end.stepTimesMs === "object", "session_end");
-ok(L.sessionId() === null && globalThis.sessionStorage.getItem("tutor.research.sessionId") === null, "sign-out ends the session id");
+const end = L.endSession("pagehide");
+ok(end.type === "session_end" && end.reason === "pagehide" && end.activeMs > 0 && typeof end.stepTimesMs === "object", "session_end");
+ok(L.sessionId() === null, "the session id is gone");
 ok(flushed > 0, "storage flushed at the end");
 const after = L.log({ type: "answer", item: "a" });
 ok(after.sessionId === null && !stored.includes(after), "nothing stored after the session ends");
 
-// a new sign-in is a new session; a reload of the same tab resumes
+// every sign-in is a new session
 const second = L.startSession({ dev: true });
 ok(second.sessionId !== start.sessionId && second.dev === true && second.seq === 1, "new session, dev flag");
 L.endSession("pagehide");
-ok(L.startSession({ dev: true }).resumed === true && L.sessionId() === second.sessionId, "pagehide keeps the id: a reload resumes");
+ok(L.startSession({ dev: true }).sessionId !== second.sessionId, "another sign-in, another session id");
 
 // every stored entry: same keys, nothing personal
 const required = ["v", "seq", "time", "sessionId", "classCode", "studentCode", "dev", "scenario", "concept", "interest", "customInterest", "variant", "representFormat", "stepIndex", "step", "type"];

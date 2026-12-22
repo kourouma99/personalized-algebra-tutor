@@ -10,12 +10,10 @@
     adapter = { append(entry), load() -> entries[], clear(), flush() }
 
   PRIVACY: entries never contain a name or an email. The only identifiers are
-    sessionId    random, made at sign-in (kept in the tab's sessionStorage so a reload of the
-                 same tab continues the same session), and
-    classCode / studentCode   short codes a teacher hands out. They come from the page URL
-                 (?class=ABC&student=S07) and are remembered in localStorage. Anything that is
-                 not a short code of letters, digits, - or _ (an email, a name with spaces)
-                 is ignored.
+    sessionId    random, made at sign-in (a new sign-in is a new session), and
+    classCode / studentCode   the two codes typed on the sign-in screen (views/signIn.js);
+                 main.js passes them to setParticipant(). Anything that is not a short code of
+                 letters, digits, - or _ (an email, a name with spaces) is ignored.
 
   Time: the app tells this module what is on screen (setContext), and every event first adds
   the time since the previous event to the step and to the open item(s) that were on screen
@@ -28,8 +26,8 @@
     concept (id), interest (id or the typed text), customInterest (true if typed),
     variant (story variant), representFormat, stepIndex, step (id), type (below)
   plus, by type:
-    session_start      resumed (true if this tab had a session already)
-    session_end        reason ("sign_out" | "pagehide"), activeMs, stepTimesMs
+    session_start      (nothing extra)
+    session_end        reason ("pagehide"), activeMs, stepTimesMs
     new_scenario       reason ("initial" | "sign_in" | "button" | "complete_card" | "concept" | "interest"), params
     concept_change     from, to
     interest_change    from, to (the typed text for a custom interest), custom
@@ -40,14 +38,12 @@
     reveal             item, attempt, hintsUsed, timeOnItemMs, timeOnStepMs
     skip               unfinished (item ids), timeOnStepMs
     autofill           items
-    helper_open / helper_close   helper (a name; no helper panel exists yet)
+    helper_open / helper_close   helper ("formula": the formula helper button), step it was on
   auto: true marks answers entered by the dev-mode Auto-answer button.
 */
 
 const VERSION = 1;
 const LOG_KEY = "tutor.research.log";
-const PARTICIPANT_KEY = "tutor.research.participant";
-const SESSION_KEY = "tutor.research.sessionId";
 const CODE = /^[A-Za-z0-9_-]{1,32}$/;
 
 // ---------- storage adapters ----------
@@ -172,28 +168,9 @@ function cleanCode(value) {
   return typeof value === "string" && CODE.test(value.trim()) ? value.trim() : null;
 }
 
+// The codes from the sign-in screen; anything that is not a short code is dropped
 export function setParticipant({ classCode, studentCode } = {}) {
   session.participant = { classCode: cleanCode(classCode), studentCode: cleanCode(studentCode) };
-  try {
-    safeStorage("localStorage")?.setItem(PARTICIPANT_KEY, JSON.stringify(session.participant));
-  } catch {
-    // ignore
-  }
-}
-
-// ?class=ABC&student=S07 sets the codes; without them the last saved ones are used
-export function loadParticipant(search = "") {
-  const params = new URLSearchParams(search);
-  if (params.has("class") || params.has("student")) {
-    setParticipant({ classCode: params.get("class"), studentCode: params.get("student") });
-    return session.participant;
-  }
-  try {
-    const saved = JSON.parse(safeStorage("localStorage")?.getItem(PARTICIPANT_KEY) ?? "null");
-    if (saved) session.participant = { classCode: cleanCode(saved.classCode), studentCode: cleanCode(saved.studentCode) };
-  } catch {
-    // ignore
-  }
   return session.participant;
 }
 
@@ -250,15 +227,7 @@ export function log(entry) {
 }
 
 export function startSession({ dev = false } = {}) {
-  const store = safeStorage("sessionStorage");
-  let id = null;
-  try {
-    id = store?.getItem(SESSION_KEY) ?? null;
-  } catch {
-    id = null;
-  }
-  const resumed = Boolean(id);
-  session.id = id ?? newSessionId();
+  session.id = newSessionId();
   session.dev = Boolean(dev);
   session.seq = 0;
   session.scenario = 0;
@@ -266,13 +235,8 @@ export function startSession({ dev = false } = {}) {
   resetClocks();
   clock.totalMs = 0;
   clock.last = now();
-  try {
-    store?.setItem(SESSION_KEY, session.id);
-  } catch {
-    // ignore
-  }
   sync();
-  return log({ type: "session_start", resumed });
+  return log({ type: "session_start" });
 }
 
 export function endSession(reason) {
@@ -285,14 +249,6 @@ export function endSession(reason) {
     stepTimesMs: Object.fromEntries(Object.entries(clock.stepMs).map(([k, v]) => [k, Math.round(v)])),
   });
   storage.flush();
-  if (reason === "sign_out") {
-    // a new sign-in is a new session
-    try {
-      safeStorage("sessionStorage")?.removeItem(SESSION_KEY);
-    } catch {
-      // ignore
-    }
-  }
   session.id = null;
   clock.last = null;
   clock.step = null;

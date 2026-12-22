@@ -10,6 +10,8 @@
 */
 
 // The six learning steps, in order. Generic: they work for any concept.
+// A flow may use only some of these (see buildSteps in each flow): the step bar then
+// shows just the ids that flow returns, in this same order (core/flowEngine.js).
 export const steps = [
   { id: "explore", title: "Explore", description: "Read the story and get curious." },
   { id: "notice", title: "Notice", description: "Spot patterns in the numbers." },
@@ -19,12 +21,21 @@ export const steps = [
   { id: "transfer", title: "Transfer", description: "Apply the idea to a new situation." },
 ];
 
+const STEP_BY_ID = Object.fromEntries(steps.map((s) => [s.id, s]));
+
+// Look up a step's title/description by id (used because a flow's own step list may be
+// shorter than the six above, e.g. Exponent Rules merges Represent into Notice).
+export function stepInfo(id) {
+  return STEP_BY_ID[id] ?? null;
+}
+
 /*
   nav (optional, given by main.js when a guided flow is running):
+    steps       -> the ids of the current flow's own steps, in order (its run.steps)
     status(i)   -> "done" | "skipped" | null, shown as a marker on the step
     canVisit(i) -> true if the student may jump to step i
     onSelect(i) -> called when the student clicks step i
-  Without nav, the bar is just a display, as before.
+  Without nav, the bar is just a display of all six steps, as before.
 */
 export function renderSequence(state, nav) {
   const container = document.getElementById("step-sequence");
@@ -34,7 +45,9 @@ export function renderSequence(state, nav) {
   const list = document.createElement("ol");
   list.className = "step-list";
 
-  steps.forEach((step, i) => {
+  const ids = nav?.steps ?? steps.map((s) => s.id);
+  ids.forEach((id, i) => {
+    const step = stepInfo(id) ?? { title: id, description: "" };
     const item = document.createElement("li");
     const status = nav?.status(i) ?? null;
     const clickable = Boolean(nav?.canVisit(i)) && i !== state.step;

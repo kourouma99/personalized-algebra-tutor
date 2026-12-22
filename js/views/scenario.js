@@ -57,6 +57,17 @@ export function renderScenario(state, { showQuestion = true, guided = false } = 
 
   container.append(title, story);
 
+  // What x and y mean in this story (not the formula itself, which stays hidden
+  // until Represent). Shown from step 1 on, since the story card is pinned from
+  // Explore onward. A concept without x/y (e.g. Exponent Rules) has no labels, so
+  // nothing extra is shown.
+  if (scenario.labels) {
+    const variables = document.createElement("p");
+    variables.className = "scenario-variables";
+    renderTextWithMath(variables, `\\(x\\) = ${scenario.labels.x}, \\(y\\) = ${scenario.labels.y}`);
+    container.appendChild(variables);
+  }
+
   if (scenario.question && showQuestion) {
     const question = document.createElement("p");
     question.className = "scenario-question";

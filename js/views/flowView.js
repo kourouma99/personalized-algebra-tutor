@@ -10,7 +10,7 @@
   Draws into #flow in index.html.
 */
 
-import { steps as sequenceSteps } from "../core/sequence.js";
+import { stepInfo } from "../core/sequence.js";
 import {
   getProgress,
   isStepComplete,
@@ -274,7 +274,8 @@ function renderPair(item, progress, run, handlers, step) {
   const inputs = item.parts.map((part, i) => {
     const label = el("span");
     renderMath(label, part);
-    const input = numberInput(i === 0 ? "Number in front of x" : "Number added", last[i] ?? "");
+    const ariaLabel = item.partLabels?.[i] ?? (i === 0 ? "Number in front of x" : "Number added");
+    const input = numberInput(ariaLabel, last[i] ?? "");
     keyed(input, `input:${item.id}:${i}`);
     input.disabled = locked;
     if (progress.done) input.dataset.done = "true";
@@ -425,9 +426,16 @@ function renderExamplesTable(table, items, run, groupId, handlers) {
 
     for (const col of ["count", "exponent"]) {
       const item = items.find((it) => it.row === i && it.col === col);
-      const progress = getProgress(run, item.id);
       const cell = el("td");
       cell.dataset.label = table.columns[col]; // shown above the box on a phone, where rows become cards
+      // Filled in by code already, as a worked example; not something to answer
+      if (!item) {
+        cell.textContent = String(row.given[col]);
+        cell.classList.add("is-given");
+        tr.appendChild(cell);
+        continue;
+      }
+      const progress = getProgress(run, item.id);
       if (progress.done) {
         if (progress.revealed) renderTextWithMath(cell, item.answerText);
         else cell.textContent = progress.lastAnswer;
@@ -518,7 +526,7 @@ function renderReferenceTable(run, groupId) {
 
 function doneMessage(run, finished) {
   const skippedNames = run.steps
-    .map((s, i) => (isStepSkipped(run, i) ? sequenceSteps[i]?.title ?? s.id : null))
+    .map((s, i) => (isStepSkipped(run, i) ? stepInfo(s.id)?.title ?? s.id : null))
     .filter(Boolean);
   const text = skippedNames.length
     ? `You reached the end! You skipped: ${skippedNames.join(", ")}. Click a step in the bar at the top to go back to it.`
@@ -558,7 +566,7 @@ export function renderFlow(state, handlers) {
   const step = run?.steps[state.step];
   if (!step) return;
 
-  const info = sequenceSteps[state.step];
+  const info = stepInfo(step.id);
   const heading = el("h2", "", `Step ${state.step + 1} of ${run.steps.length}: ${info?.title ?? step.id}`);
   if (isStepSkipped(run, state.step)) heading.appendChild(el("span", "flow-skipped-tag", "skipped"));
   container.appendChild(heading);

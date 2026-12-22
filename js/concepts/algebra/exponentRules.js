@@ -111,4 +111,41 @@ export default {
   storyValues(params) {
     return { ...params, variant: RULES[params.rule] };
   },
+
+  /*
+    Reference cards for the formula helper (js/views/formulaHelper.js):
+      "exponent-notation" — what a^n itself means. Always safe, even in Notice:
+        it never gives away a rule connecting two powers.
+      "rule" — the rule being discovered in Notice/Represent. js/flows/exponentRulesFlow.js
+        (helperCards) withholds this one until Notice (which now includes Represent)
+        is done, the same point the formula view itself is allowed to show the rule.
+  */
+  formulaCards(params) {
+    const rule = RULES[params.rule];
+    const ruleLatex = {
+      product: "a^{m} \\cdot a^{n} = a^{m+n}",
+      quotient: "a^{m} \\div a^{n} = a^{m-n}",
+      power: "(a^{m})^{n} = a^{m \\cdot n}",
+    }[rule];
+    const ruleSentence = {
+      product: "Multiplying two powers of the same base: add the exponents.",
+      quotient: "Dividing two powers of the same base: subtract the exponents.",
+      power: "A power raised to a power: multiply the exponents.",
+    }[rule];
+    return [
+      {
+        id: "exponent-notation",
+        latex: "a^{n}",
+        sentences: [
+          "\\(a^n\\) means \\(a\\) multiplied by itself \\(n\\) times.",
+          "Example: \\(3^4\\) means \\(3 \\cdot 3 \\cdot 3 \\cdot 3\\).",
+        ],
+      },
+      {
+        id: "rule",
+        latex: ruleLatex,
+        sentences: [ruleSentence],
+      },
+    ];
+  },
 };

@@ -88,4 +88,20 @@ export default {
       variant: params.a < 0 ? "max" : "min",
     };
   },
+
+  // Generic reference card for the formula helper (js/views/formulaHelper.js): see
+  // linearEquation.js for the pattern. Which steps may show it is decided in
+  // js/flows/quadraticFlow.js (helperCards).
+  formulaCards() {
+    return [
+      {
+        id: "vertex-form",
+        latex: "y = a(x - h)^{2} + k",
+        sentences: [
+          "(h, k) is the turning point of the curve.",
+          "a controls whether it opens up or down, and how steep it is.",
+        ],
+      },
+    ];
+  },
 };
