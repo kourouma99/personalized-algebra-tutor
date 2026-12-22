@@ -28,6 +28,7 @@ const jobs = real
       ["logic/authClient.test.mjs"],
       ["logic/textFill.test.mjs"],
       ["logic/pluralScenarios.test.mjs"],
+      ["logic/logValidation.test.mjs"],
       ["logic/linear.test.mjs"],
       ["logic/exponential.test.mjs"],
       ["logic/quadratic.test.mjs"],

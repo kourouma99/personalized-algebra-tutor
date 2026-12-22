@@ -37,6 +37,9 @@ import { renderSignIn } from "./views/signIn.js";
 import { renderUserBar } from "./views/userBar.js";
 import { updateFormulaHelper } from "./views/formulaHelper.js";
 
+// Send the research log to the server in the background (localStorage stays the offline
+// fallback queue, and is still what entries()/export read from — see serverStorageAdapter).
+researchLog.setStorage(researchLog.serverStorageAdapter());
 
 const MAX_ATTEMPTS = 100;
 

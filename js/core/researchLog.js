@@ -103,6 +103,94 @@ export function setStorage(adapter) {
   storage = adapter;
 }
 
+/*
+  serverStorageAdapter — keeps the full log in localStorage (so entries()/export still
+  work offline, unchanged) and ALSO queues every appended entry to send to the server in
+  batches: every flushIntervalMs, and on flush()/pagehide. Entries stay in the (localStorage
+  -backed) pending queue until the server confirms the batch, so nothing is lost if the
+  page is closed, or the network drops, before they're sent — the next flush retries them.
+
+  Only sends when window.fetch exists (a real browser). This also keeps it inert under
+  jsdom page tests, which don't implement fetch on window.
+*/
+export function serverStorageAdapter({ url = "/api/log", flushIntervalMs = 5000, key = LOG_KEY, pendingKey = `${LOG_KEY}.pending` } = {}) {
+  const local = localStorageAdapter(key);
+  let pending = readPending();
+  let timer = null;
+  let sending = false;
+
+  function readPending() {
+    try {
+      const saved = JSON.parse(safeStorage("localStorage")?.getItem(pendingKey) ?? "[]");
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  }
+  function savePending() {
+    try {
+      safeStorage("localStorage")?.setItem(pendingKey, JSON.stringify(pending));
+    } catch {
+      // storage full or blocked: the queue stays in memory for this page's lifetime
+    }
+  }
+  function scheduleFlush() {
+    clearTimeout(timer);
+    timer = setTimeout(adapter.flush, flushIntervalMs);
+    timer?.unref?.(); // never keep a Node test process alive for this
+  }
+  async function send(batch) {
+    const fetchFn = globalThis.window?.fetch;
+    if (!fetchFn) return false;
+    try {
+      const res = await fetchFn.call(globalThis.window, url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entries: batch }),
+        keepalive: true, // lets the request finish even if the page is unloading (pagehide)
+      });
+      return res.ok;
+    } catch {
+      return false; // offline, or the server is unreachable: stays queued
+    }
+  }
+
+  const adapter = {
+    load: local.load,
+    append(entry) {
+      local.append(entry);
+      pending.push(entry);
+      savePending();
+      scheduleFlush();
+    },
+    async flush() {
+      clearTimeout(timer);
+      local.flush();
+      if (sending || pending.length === 0) return;
+      sending = true;
+      const batch = pending.slice();
+      const ok = await send(batch);
+      if (ok) {
+        pending = pending.slice(batch.length); // only drop what this batch actually covered
+        savePending();
+      }
+      sending = false;
+      if (pending.length > 0) scheduleFlush();
+    },
+    clear() {
+      clearTimeout(timer);
+      local.clear();
+      pending = [];
+      savePending();
+    },
+  };
+
+  if (typeof document !== "undefined" && document.addEventListener) {
+    document.addEventListener("pagehide", () => adapter.flush());
+  }
+  return adapter;
+}
+
 // ---------- context and clocks ----------
 
 let getContext = () => ({});
