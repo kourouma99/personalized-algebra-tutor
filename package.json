@@ -6,6 +6,7 @@
   "main": "server/server.js",
   "scripts": {
     "start": "node server/server.js",
+    "db:setup": "node server/dbSetup.js",
     "test": "node tests/run.mjs",
     "test:real": "node tests/run.mjs --real"
   },
@@ -19,7 +20,9 @@
   },
   "homepage": "https://github.com/kourouma99/personalized-algebra-tutor#readme",
   "dependencies": {
-    "express": "^5.3.0"
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "jsdom": "24.1.3",

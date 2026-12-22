@@ -2,12 +2,15 @@
   server.js — serves the page AND the AI route.
   The API key will live here later (never in browser code).
 */
+import "dotenv/config"; // loads .env into process.env (never logged or sent to the browser)
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = 3000;
+
+if (!process.env.DATABASE_URL) console.warn("DATABASE_URL is not set; database features are disabled.");
 
 const app = express();
 app.use(express.json()); // lets us read JSON sent by the browser
