@@ -71,7 +71,7 @@ export function renderSignIn(onSuccess) {
   const submit = document.createElement("button");
   submit.type = "submit";
   submit.className = "btn btn-big";
-  submit.textContent = "Start learning";
+  submit.textContent = "Start having fun";
   submit.dataset.focusKey = "signin-submit";
 
   form.append(classField, studentField, error, submit);
