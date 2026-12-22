@@ -6,6 +6,11 @@
 
 import { parseNumber, numbersMatch } from "../core/answerCheck.js";
 import { solveGraphView } from "../core/graphScale.js";
+// Re-exported as `fill`: the same placeholder syntax as views/scenario.js's
+// fillPlaceholders (including {key:singular|plural}), for text a flow fills in itself
+// (e.g. a reverseQuestion with a target the flow picked).
+import { fillPlaceholders } from "../core/textFill.js";
+export { fillPlaceholders as fill };
 
 // Fisher–Yates shuffle that uses the given random function, returns a new array
 export function shuffle(list, rng = Math.random) {
@@ -20,11 +25,6 @@ export function shuffle(list, rng = Math.random) {
 // "Games played" -> "games played", so labels fit inside a sentence
 export function lower(text) {
   return text.charAt(0).toLowerCase() + text.slice(1);
-}
-
-// Replace {key} with values[key] (same rule as views/scenario.js)
-export function fill(text, values) {
-  return text.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
 }
 
 // check() for a number box: null if unreadable (not counted), else right/wrong

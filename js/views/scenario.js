@@ -16,13 +16,9 @@
 
 import { getScenario } from "../data/sampleScenarios.js";
 import { renderTextWithMath } from "./mathRender.js";
-
-// Replace every {key} with params[key]; leave unknown keys visible so mistakes show
-export function fillPlaceholders(text, params) {
-  return text.replace(/\{(\w+)\}/g, (match, key) =>
-    key in params ? String(params[key]) : match
-  );
-}
+// Re-exported for anything (e.g. tests) that imports it from here, as before.
+import { fillPlaceholders } from "../core/textFill.js";
+export { fillPlaceholders };
 
 // showQuestion: false hides the story's question (the guided flow asks it later, in Solve)
 // guided: true uses the scenario's guidedStory if it has one (a version that doesn't give
