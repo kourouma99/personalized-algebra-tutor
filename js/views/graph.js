@@ -60,6 +60,12 @@ function boardOptionsFor(interactive) {
     showNavigation: interactive,                         // zoom +/- buttons
     pan: { enabled: interactive, needShift: false },     // drag without holding Shift
     zoom: { enabled: interactive, wheel: true, needShift: false },
+    // Top-right instead of JSXGraph's default bottom-right, which sits right on top
+    // of the x-axis and its numbers (and often the graph's data, e.g. an answer point
+    // near the x-axis). JSXGraph's navbar option only ever applies right/bottom inline
+    // (never top), so cancelling bottom here and setting top is done in CSS instead
+    // (.JXG_navigation in css/components.css).
+    navbar: { bottom: "auto", right: "6px" },
   };
 }
 

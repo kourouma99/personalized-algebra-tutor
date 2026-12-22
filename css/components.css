@@ -682,6 +682,31 @@
   border-radius: var(--radius);
 }
 
+/*
+  JSXGraph's navigation bar (zoom/pan buttons): top-right, not its default bottom-right,
+  which sits right on top of the x-axis and its numbers. js/views/graph.js's navbar
+  board option cancels the default "bottom"; JSXGraph never sets "top" itself, so that
+  part has to be here.
+
+  In the Solve graph, the highlighted answer point can end up in EITHER top corner
+  depending on the line's direction, so a fixed corner alone can still collide with it
+  there sometimes. Shown only on hover/focus there, so it's out of the way the rest of
+  the time (a keyboard user tabbing into the graph gets it via :focus-within). The big
+  graph elsewhere already gates its navigation behind its own "Explore the graph"
+  toggle, so it keeps showing its nav normally once that's on.
+*/
+.JXG_navigation {
+  top: 6px;
+}
+.flow-reading-graph .JXG_navigation {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.flow-reading-graph:hover .JXG_navigation,
+.flow-reading-graph:focus-within .JXG_navigation {
+  opacity: 1;
+}
+
 /* ---------- Phones ---------- */
 @media (max-width: 480px) {
   :root {
