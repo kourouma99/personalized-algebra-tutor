@@ -1015,26 +1015,44 @@
 }
 
 /* ---------- Formula helper (js/views/formulaHelper.js) ---------- */
+/* The step bar and the Formulas button share a row; the button sits right beside the steps */
+.step-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.step-row > #step-sequence {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
 .formula-helper {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
+  position: relative;
+  flex: none;
   z-index: 500;
 }
 .formula-helper[hidden] {
   display: none;
 }
+/* A strong orange pill with white text: the one bright thing on the page */
 .formula-helper-btn {
   position: relative;
-  width: 68px;
-  height: 68px;
-  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 16px 5px 6px;
   border-radius: var(--radius-pill);
-  border: 3px solid var(--color-ink);
-  background: var(--color-surface);
-  /* A bolder, more findable shadow: ink-blue depth plus a warm orange glow */
-  box-shadow: 0 6px 18px rgba(43, 74, 155, 0.35), 0 0 0 3px rgba(168, 72, 10, 0.25);
+  border: 3px solid var(--color-ink-dark);
+  background: var(--color-orange);
+  color: #fff;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.35);
   cursor: pointer;
+}
+.formula-helper-btn:hover {
+  background: #8a3a06;
 }
 @media (prefers-reduced-motion: no-preference) {
   /* A one-time ripple the first time the helper has something to show on a step
@@ -1044,44 +1062,29 @@
   }
 }
 @keyframes formula-helper-pulse {
-  0% { box-shadow: 0 6px 18px rgba(43, 74, 155, 0.35), 0 0 0 0 rgba(168, 72, 10, 0.55); }
-  70% { box-shadow: 0 6px 18px rgba(43, 74, 155, 0.35), 0 0 0 16px rgba(168, 72, 10, 0); }
-  100% { box-shadow: 0 6px 18px rgba(43, 74, 155, 0.35), 0 0 0 0 rgba(168, 72, 10, 0); }
+  0% { box-shadow: 0 4px 12px rgba(30, 58, 138, 0.35), 0 0 0 0 rgba(168, 72, 10, 0.6); }
+  70% { box-shadow: 0 4px 12px rgba(30, 58, 138, 0.35), 0 0 0 16px rgba(168, 72, 10, 0); }
+  100% { box-shadow: 0 4px 12px rgba(30, 58, 138, 0.35), 0 0 0 0 rgba(168, 72, 10, 0); }
 }
 .formula-helper-btn:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
 }
 .formula-helper-btn .mascot {
-  width: 100%;
-  height: 100%;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-surface);
 }
-.formula-helper-hint {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  right: 0;
+.formula-helper-label {
   white-space: nowrap;
-  background: var(--color-ink-dark);
-  color: #fff;
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.15s ease, transform 0.15s ease;
-  pointer-events: none;
-}
-.formula-helper-btn:hover .formula-helper-hint,
-.formula-helper-btn:focus-visible .formula-helper-hint {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 .formula-helper-panel {
   position: absolute;
   right: 0;
-  bottom: calc(100% + 12px);
+  top: calc(100% + 10px);
   width: min(300px, calc(100vw - 32px));
   max-height: 70vh;
   overflow-y: auto;
@@ -1161,14 +1164,15 @@
   100% { transform: scale(1); opacity: 1; }
 }
 
-@media (max-width: 400px) {
-  .formula-helper {
-    right: 10px;
-    bottom: 10px;
+/* Narrow screens: the button goes under the step bar, on the right */
+@media (max-width: 640px) {
+  .step-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
   }
-  .formula-helper-btn {
-    width: 56px;
-    height: 56px;
+  .step-row > #formula-helper {
+    align-self: flex-end;
   }
 }
 

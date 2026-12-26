@@ -66,8 +66,12 @@
       <section id="interest-picker" aria-label="Choose an interest"></section>
     </div>
 
-    <!-- Progress path through the steps (Explore → Notice → Represent → Solve → Explain → Transfer) -->
-    <section id="step-sequence" class="card" aria-label="Learning steps"></section>
+    <!-- Progress path through the steps (Explore → Notice → Represent → Solve → Explain → Transfer),
+         with the "Formulas" button right beside it (js/views/formulaHelper.js) -->
+    <div class="step-row">
+      <section id="step-sequence" class="card" aria-label="Learning steps"></section>
+      <div id="formula-helper"></div>
+    </div>
 
     <!-- The personalized story -->
     <section id="scenario" class="card" aria-label="Scenario"></section>
@@ -100,9 +104,6 @@
     </div>
   </main>
 
-  <!-- A small mascot button fixed in a corner; opens a speech-bubble panel of
-       formula reference cards for the current step (js/views/formulaHelper.js). -->
-  <div id="formula-helper"></div>
   </div>
 
   <!-- Entry point of the app. type="module" enables import/export. -->

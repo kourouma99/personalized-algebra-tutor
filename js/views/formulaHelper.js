@@ -1,5 +1,5 @@
 /*
-  formulaHelper.js — a small mascot button fixed in a corner. Click opens a
+  formulaHelper.js — a bright "Formulas" button (with the little mascot) beside the step bar. Click opens a
   speech-bubble panel of formula reference cards for the CURRENT step; click again
   closes it. A card is the formula (KaTeX) plus one or two plain sentences about
   what each letter means — never an answer.
@@ -151,9 +151,7 @@ function build() {
   button.setAttribute("aria-controls", "formula-helper-panel");
   button.setAttribute("aria-label", "Formula helper");
   button.appendChild(mascotNode);
-  const hint = el("span", "formula-helper-hint", "Need a formula?");
-  hint.setAttribute("aria-hidden", "true");
-  button.appendChild(hint);
+  button.appendChild(el("span", "formula-helper-label", "Formulas"));
   button.addEventListener("click", togglePanel);
   button.addEventListener("mouseenter", () => { if (!open) setMascotState("wave"); });
   button.addEventListener("mouseleave", () => { if (!open) setMascotState("idle"); });
