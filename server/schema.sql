@@ -1,21 +1,30 @@
--- research_log — one row per log entry (see js/core/researchLog.js for the log format).
--- The common fields get their own typed column; everything else goes in "extra" (jsonb).
--- Safe to run more than once.
+-- Research data (see js/core/researchLog.js for the log format). Two tables:
+--   sessions: one row per sign-in session (who, when it started, when it last logged)
+--   events:   one row per log entry, pointing at its session
+-- Safe to run more than once. The old single research_log table (test data only) is dropped.
 
-CREATE TABLE IF NOT EXISTS research_log (
+DROP TABLE IF EXISTS research_log;
+
+CREATE TABLE IF NOT EXISTS sessions (
+  session_id    TEXT PRIMARY KEY,
+  class_code    TEXT,
+  student_code  TEXT,
+  dev           BOOLEAN NOT NULL DEFAULT FALSE,
+  started_at    TIMESTAMPTZ NOT NULL,
+  ended_at      TIMESTAMPTZ NOT NULL  -- the time of the latest event received for the session
+);
+
+CREATE TABLE IF NOT EXISTS events (
   id               BIGSERIAL PRIMARY KEY,
+  session_id       TEXT NOT NULL REFERENCES sessions (session_id),
   seq              INTEGER,
   time             TIMESTAMPTZ NOT NULL,
-  session_id       TEXT NOT NULL,
-  class_code       TEXT,
-  student_code     TEXT,
-  dev              BOOLEAN NOT NULL DEFAULT FALSE,
+  type             TEXT NOT NULL,
   scenario         INTEGER,
   concept          TEXT,
   interest         TEXT,
   variant          TEXT,
   step             TEXT,
-  type             TEXT NOT NULL,
   item             TEXT,
   answer           TEXT,
   correct          BOOLEAN,
@@ -23,9 +32,16 @@ CREATE TABLE IF NOT EXISTS research_log (
   hints_used       INTEGER,
   time_on_item_ms  INTEGER,
   time_on_step_ms  INTEGER,
-  extra            JSONB NOT NULL DEFAULT '{}'::jsonb,
-  received_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+  extra            JSONB NOT NULL DEFAULT '{}'::jsonb  -- everything not in a column above
 );
 
-CREATE INDEX IF NOT EXISTS research_log_session_id_idx ON research_log (session_id);
-CREATE INDEX IF NOT EXISTS research_log_time_idx ON research_log (time);
+CREATE INDEX IF NOT EXISTS events_session_time_idx ON events (session_id, time);
+
+-- One combined table for analysis (the old research_log shape): every event with its session's codes.
+-- Run it in the Neon SQL editor, or save it as a view with
+--   CREATE OR REPLACE VIEW research_log AS <the query below>;
+--
+--   SELECT e.*, s.class_code, s.student_code, s.dev, s.started_at, s.ended_at
+--   FROM events e
+--   JOIN sessions s USING (session_id)
+--   ORDER BY s.started_at, e.session_id, e.seq;

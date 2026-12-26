@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { load } from "../helpers.mjs";
 
-const { validateLogEntry, validateBatch, ALLOWED_TYPES, COLUMNS } = await load("server/logValidation.js");
+const { validateLogEntry, validateBatch, sessionsOf, ALLOWED_TYPES, COLUMNS, EVENT_COLUMNS } = await load("server/logValidation.js");
 
 let checks = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
@@ -58,5 +58,25 @@ ok(validateLogEntry("nope") === null, "a non-object is rejected");
 }
 ok(validateBatch([1, 2, 3], 2) === null, "a batch over the max size is rejected outright");
 ok(validateBatch("nope") === null, "a non-array batch is rejected");
+
+// sessions table: one row per session, earliest and latest event times
+{
+  ok(!EVENT_COLUMNS.some((c) => ["class_code", "student_code", "dev"].includes(c)) && EVENT_COLUMNS.includes("session_id"), "events keep session_id, not the session's details");
+  const t = (iso, extra) => validateLogEntry({ ...GOOD, time: iso, ...extra });
+  const rows = [
+    t("2026-01-01T00:00:05.000Z", { sessionId: "s1", classCode: undefined, studentCode: undefined }),
+    t("2026-01-01T00:00:01.000Z", { sessionId: "s1" }),
+    t("2026-01-01T00:00:09.000Z", { sessionId: "s1" }),
+    t("2026-01-01T00:00:03.000Z", { sessionId: "s2", classCode: "OTHER", studentCode: "S-2", dev: true }),
+  ];
+  const sessions = sessionsOf(rows);
+  ok(sessions.length === 2, "two sessions in the batch");
+  const s1 = sessions.find((x) => x.session_id === "s1");
+  ok(s1.started_at === "2026-01-01T00:00:01.000Z" && s1.ended_at === "2026-01-01T00:00:09.000Z", "started_at is the earliest event, ended_at the latest");
+  ok(s1.class_code === "DEMO" && s1.student_code === "TEST-1234", "codes are filled in from any event that has them");
+  const s2 = sessions.find((x) => x.session_id === "s2");
+  ok(s2.dev === true && s2.class_code === "OTHER" && s2.started_at === s2.ended_at, "a one-event session");
+  ok(sessionsOf([]).length === 0, "no rows, no sessions");
+}
 
 console.log(`\nAll ${checks} log-validation checks passed.`);

@@ -1,6 +1,6 @@
 /*
   logValidation.js — turns one client log entry (see js/core/researchLog.js's LOG FORMAT
-  comment) into a row for the research_log table, or null if the entry is not well-formed.
+  comment) into a row for the events table (plus its session's details), or null if the entry is not well-formed.
   Pure functions, no DB and no Express: easy to unit-test and reused by server.js.
 */
 
@@ -10,12 +10,15 @@ export const ALLOWED_TYPES = [
   "helper_open", "helper_close",
 ];
 
-// Column order for the INSERT (must match server/schema.sql, minus id/extra/received_at).
+// The keys of a validated row. class_code, student_code and dev belong to the sessions table.
 export const COLUMNS = [
   "seq", "time", "session_id", "class_code", "student_code", "dev", "scenario",
   "concept", "interest", "variant", "step", "type", "item", "answer", "correct",
   "attempt", "hints_used", "time_on_item_ms", "time_on_step_ms", "extra",
 ];
+
+// The events table's columns, in INSERT order (must match server/schema.sql, minus id).
+export const EVENT_COLUMNS = COLUMNS.filter((c) => !["class_code", "student_code", "dev"].includes(c));
 
 const CODE = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_STRING = 200;
@@ -102,4 +105,32 @@ export function validateBatch(entries, maxBatch = 500) {
     else rejected++;
   }
   return { rows, rejected };
+}
+
+/*
+  One sessions-table row per session in a batch of validated rows: its codes, the earliest
+  event time (started_at) and the latest (ended_at). The database merges these with what
+  is already stored (see server.js).
+*/
+export function sessionsOf(rows) {
+  const bySession = new Map();
+  for (const row of rows) {
+    const s = bySession.get(row.session_id);
+    if (!s) {
+      bySession.set(row.session_id, {
+        session_id: row.session_id,
+        class_code: row.class_code,
+        student_code: row.student_code,
+        dev: row.dev,
+        started_at: row.time,
+        ended_at: row.time,
+      });
+      continue;
+    }
+    s.class_code ??= row.class_code;
+    s.student_code ??= row.student_code;
+    if (row.time < s.started_at) s.started_at = row.time;
+    if (row.time > s.ended_at) s.ended_at = row.time;
+  }
+  return [...bySession.values()];
 }

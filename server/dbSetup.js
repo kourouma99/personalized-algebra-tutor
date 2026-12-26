@@ -1,6 +1,6 @@
 /*
-  dbSetup.js — `npm run db:setup`. Creates the research_log table (schema.sql) if it
-  doesn't exist yet. Safe to re-run.
+  dbSetup.js — `npm run db:setup`. Creates the sessions and events tables (schema.sql) if
+  they don't exist yet, and drops the old research_log table. Safe to re-run.
 
   SECURITY: never log DATABASE_URL or any pg connection object, here or on error.
 */
@@ -16,7 +16,7 @@ async function main() {
   const pool = getPool();
   try {
     await pool.query(sql);
-    console.log("research_log table is ready.");
+    console.log("sessions and events tables are ready.");
   } finally {
     await pool.end();
   }
