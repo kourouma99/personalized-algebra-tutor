@@ -28,7 +28,7 @@
 */
 
 import { parseNumber, numbersMatch } from "../core/answerCheck.js";
-import { lower, fill, choiceItem, numberItem, shuffle, graphReadItem, range } from "./flowHelpers.js";
+import { lower, fill, choiceItem, numberItem, shuffle, graphReadItem, pickReadX, range } from "./flowHelpers.js";
 
 const TRANSFER_DISTANCE = 2; // f(h + 2) and f(h - 2)
 
@@ -299,9 +299,7 @@ export default {
     }
     const highlight = { x: solveItem.answer, y: solveItem.target };
     const tableXs = [0, h - 1, h, h + 1, end];
-    const wholeReads = range(params.xMin, params.xMax).filter((x) => !tableXs.includes(x) && x !== highlight.x);
-    const halfReads = range(params.xMin, params.xMax - 1).map((x) => x + 0.5);
-    const readX = pick(wholeReads.length ? wholeReads : halfReads);
+    const readX = pickReadX({ concept, params, highlight, avoid: tableXs, choose: pick });
     const solve = {
       id: "solve",
       instructions: "Use your equation to work out when the story reaches a height. Then read the graph.",

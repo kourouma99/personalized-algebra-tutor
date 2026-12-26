@@ -50,6 +50,22 @@ export function readingView(concept, params, highlight = null) {
 }
 
 /*
+  Widens `box` ([left, top, right, bottom]) until `point` is at least `frac` of the box's
+  width/height away from every edge (default 10%, bottom included), so the point and its
+  coordinate label never touch an edge. Never shrinks the box.
+*/
+export function keepPointInside(box, point, frac = 0.1) {
+  let [left, top, right, bottom] = box;
+  for (let i = 0; i < 4; i++) {
+    if (point.x - left < frac * (right - left)) left = (point.x - frac * right) / (1 - frac);
+    if (right - point.x < frac * (right - left)) right = (point.x - frac * left) / (1 - frac);
+    if (point.y - bottom < frac * (top - bottom)) bottom = (point.y - frac * top) / (1 - frac);
+    if (top - point.y < frac * (top - bottom)) top = (point.y - frac * bottom) / (1 - frac);
+  }
+  return [left, top, right, bottom];
+}
+
+/*
   The ONE graph used in Solve (views/graph.js renderReadingGraph): the usual x range,
   stretched to include the highlighted answer (e.g. x up to 11) exactly like readingView,
   but with a FINER grid (about 20 lines across, 15 up) so the graph-reading question's
@@ -65,10 +81,11 @@ export function solveGraphView(concept, params, highlight = null) {
     xs.push(highlight.x);
     ys.push(highlight.y);
   }
-  const box = boundingBox(xs, ys);
+  let box = boundingBox(xs, ys);
+  if (highlight) box = keepPointInside(box, highlight); // the point and its label stay 10% from every edge
   return {
     box,
-    xStep: niceStep(box[2] - box[0], 20),
+    xStep: Math.max(1, niceStep(box[2] - box[0], 20)), // x counts things (days, games): no 0.5 marks
     yStep: niceStep(box[1] - box[3], 15),
     xMax,
   };

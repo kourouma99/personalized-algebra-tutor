@@ -37,8 +37,19 @@ for (const concept of [linear, expo]) {
     else ok(h.x === question.qx && h.y === question.answer, "forward: point (qx, answer)");
 
     // reading x: small, inside the graph, not in the table, not the highlighted x
-    ok(read.readX >= params.xMin && read.readX <= params.xMax && !tableXs.includes(read.readX) && read.readX !== h.x, `readX ${read.readX}`);
-    if (concept === expo) ok(!Number.isInteger(read.readX), "exponential reads at a half-way x");
+    // (exponential has no whole x left over: 0..5 is the table plus the Solve x, so it reads a table x)
+    ok(read.readX > params.xMin && read.readX <= params.xMax && read.readX !== h.x, `readX ${read.readX}`);
+    ok(concept === expo || !tableXs.includes(read.readX), "reading x is not a table x");
+    ok(Number.isInteger(read.readX), "x counts things: the reading x is a whole number");
+    {
+      // readable: not squeezed against the bottom or top of the graph
+      const v = solveGraphView(concept, params, h), ry = y(read.readX), H = v.box[1] - v.box[3];
+      ok(Math.min(ry - v.box[3], v.box[1] - ry) / H >= 0.1, `y at the reading x is not squeezed against an axis (${ry}, box ${v.box})`);
+      // the answer point and its label stay 10% from every edge, the bottom included
+      const m = 0.1 - 1e-9;
+      ok(h.x - v.box[0] >= m * (v.box[2] - v.box[0]) && v.box[2] - h.x >= m * (v.box[2] - v.box[0]), "answer point 10% from the left and right");
+      ok(h.y - v.box[3] >= m * H && v.box[1] - h.y >= m * H, "answer point 10% from the bottom and top");
+    }
 
     // ONE graph for Solve: the normal x range, stretched to include the highlighted
     // answer (e.g. x up to 11), with a fine grid for the reading tolerance

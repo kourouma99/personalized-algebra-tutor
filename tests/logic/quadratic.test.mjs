@@ -88,7 +88,7 @@ for (let n = 0; n < RUNS; n++) {
   ok(!solve.prompt.includes("{"), `filled prompt: ${solve.prompt}`);
   solveKinds[kind] = (solveKinds[kind] ?? 0) + 1;
   const read = items["solve-read"];
-  ok(read.readX >= 0 && read.readX <= 2 * h && ![0, h - 1, h, h + 1, 2 * h].includes(read.readX) && read.readX !== solve.answer, "reading x");
+  ok(read.readX >= 0 && read.readX <= 2 * h && Number.isInteger(read.readX) && read.readX !== solve.answer, "reading x: a whole number, not the answer");
   const highlight = { x: solve.answer, y: solve.target };
   ok(read.yStep === solveGraphView(quad, params, highlight).yStep, "reading tolerance from the one Solve graph");
   ok(steps[3].graphHighlight.x === solve.answer && steps[3].graphHighlight.y === solve.target, "answer highlighted");

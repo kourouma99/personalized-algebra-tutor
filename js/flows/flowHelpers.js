@@ -151,6 +151,35 @@ export function graphReadItem({ concept, params, readX, highlight }) {
   });
 }
 
+/*
+  Picks the x for the Solve graph-reading question. Rules:
+    - a WHOLE number (x counts rounds, games, songs, ... so 2.5 would make no sense);
+    - not the first x (on the y-axis), not the highlighted answer's x, and (if possible) not one of `avoid` (the table's x
+      values, which the student has already seen the y for);
+    - y is READABLE on the Solve graph: at least 15% of the graph's height away from the
+      bottom and the top, not squeezed against an axis.
+  If every free whole x is squeezed, the most central free one is still used; only when
+  there is no free whole x at all (exponential: 0..5 is all table except the Solve x) is a
+  table x read, again preferring a readable one.
+  `choose(list)` picks one item (the flow's random choice).
+*/
+export function pickReadX({ concept, params, highlight, avoid = [], choose }) {
+  const { box } = solveGraphView(concept, params, highlight);
+  const height = box[1] - box[3];
+  const room = (x) => {
+    const y = concept.evaluate(params, x);
+    return Math.min(y - box[3], box[1] - y) / height; // share of the height to the nearer edge
+  };
+  // (x = xMin sits right on the y-axis, where the line is not read but known, so it is skipped)
+  const whole = range(Math.ceil(params.xMin) + 1, Math.floor(params.xMax)).filter((x) => x !== highlight?.x);
+  const readable = (list) => list.filter((x) => room(x) >= 0.15);
+  const mostRoom = (list) => (list.length ? list.reduce((best, x) => (room(x) > room(best) ? x : best)) : null);
+  const fresh = whole.filter((x) => !avoid.includes(x));
+  if (readable(fresh).length) return choose(readable(fresh));
+  if (fresh.length) return mostRoom(fresh);
+  return readable(whole).length ? choose(readable(whole)) : mostRoom(whole);
+}
+
 // Whole numbers from lo to hi, both included
 export function range(lo, hi) {
   return Array.from({ length: Math.max(0, hi - lo + 1) }, (_, i) => lo + i);

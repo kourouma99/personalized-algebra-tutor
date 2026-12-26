@@ -128,9 +128,9 @@ const prompt = $$("#flow .flow-prompt").at(-1).textContent;
 assert.ok(/ 4 /.test(prompt) && !prompt.includes("{"), `question uses x = 4: ${prompt}`);
 type([y(4)]);
 assertLine($$("#flow .flow-feedback")[0].textContent, LINES.correct);
-// graph-reading item at a half-way x, answer point (4, y(4)) highlighted
+// graph-reading item at a whole x, answer point (4, y(4)) highlighted
 const read = item("solve-read");
-assert.ok(read && !Number.isInteger(read.readX), `reading at x = ${read?.readX}`);
+assert.ok(read && Number.isInteger(read.readX) && read.readX !== 4, `reading at x = ${read?.readX}`);
 assert.ok(nav("Next").disabled, "Next waits for the reading");
 assert.ok(hidden("graph"), "no outer graph card in Solve; the one graph is inside the reading item");
 // The ONE Solve graph: the curve, then the highlighted answer point at (4, y(4)) --
