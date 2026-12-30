@@ -99,5 +99,8 @@ export function solveGraphView(concept, params, highlight = null) {
     Math.floor((y0 - SOLVE_MARGIN * spanY) / yStep + 1e-9) * yStep,
   ];
   if (highlight) box = keepPointInside(box, highlight); // safety net: 10% from every edge
+  // All data non-negative: the axes START at 0 (no empty strip below y = 0 or left of x = 0)
+  if (x0 >= 0) box[0] = 0;
+  if (y0 >= 0) box[3] = 0;
   return { box, xStep, yStep, xMax };
 }

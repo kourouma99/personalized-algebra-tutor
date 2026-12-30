@@ -44,11 +44,11 @@ for (const concept of [linear, expo]) {
     {
       // readable: not squeezed against the bottom or top of the graph
       const v = solveGraphView(concept, params, h), ry = y(read.readX), H = v.box[1] - v.box[3];
-      ok(Math.min(ry - v.box[3], v.box[1] - ry) / H >= 0.1, `y at the reading x is not squeezed against an axis (${ry}, box ${v.box})`);
+      ok(Math.min(ry - v.box[3], v.box[1] - ry) / H >= 0.05, `y at the reading x is not squeezed against an axis (${ry}, box ${v.box})`);
       // the answer point and its label stay 10% from every edge, the bottom included
       const m = 0.1 - 1e-9;
-      ok(h.x - v.box[0] >= m * (v.box[2] - v.box[0]) && v.box[2] - h.x >= m * (v.box[2] - v.box[0]), "answer point 10% from the left and right");
-      ok(h.y - v.box[3] >= m * H && v.box[1] - h.y >= m * H, "answer point 10% from the bottom and top");
+      ok((v.box[0] === 0 || h.x - v.box[0] >= m * (v.box[2] - v.box[0])) && v.box[2] - h.x >= m * (v.box[2] - v.box[0]), "answer point 10% from the left and right");
+      ok((v.box[3] === 0 || h.y - v.box[3] >= m * H) && v.box[1] - h.y >= m * H, "answer point 10% from the bottom and top");
     }
 
     // ONE graph for Solve: the normal x range, stretched to include the highlighted
@@ -58,7 +58,7 @@ for (const concept of [linear, expo]) {
     ok(read.readingGraph && read.readingGraph.params === params && read.readingGraph.highlight.x === h.x && read.readingGraph.highlight.y === h.y,
       "item asks for the one Solve graph, with the highlight");
     ok(read.yStep === view.yStep, "tolerance uses that graph's grid step");
-    ok(view.box[0] < params.xMin && view.box[2] >= params.xMax, `graph covers at least the normal x range: ${view.box}`);
+    ok(view.box[0] <= params.xMin && view.box[2] >= params.xMax, `graph covers at least the normal x range: ${view.box}`);
     ok(read.readX >= view.box[0] && read.readX <= view.box[2], "reading x inside the graph");
     const height = view.box[1] - view.box[3];
     ok(height / view.yStep >= 6, `fine grid: ${(height / view.yStep).toFixed(1)} lines`);

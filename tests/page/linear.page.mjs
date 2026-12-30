@@ -226,7 +226,7 @@ const hl = state.flowRun.steps[3].graphHighlight;
 const hlPoint = readBoard.created.find((e) => e.type === "point" && e.attrs.size === 6);
 assert.ok(hlPoint && hlPoint.args[0] === hl.x && hlPoint.args[1] === hl.y, "answer point highlighted on the one Solve graph");
 assert.match(hlPoint.attrs.name, /^\(.*\)$/, "highlight shows its coordinates");
-assert.ok(readBoard.box[0] < 0 && readBoard.box[2] >= Math.ceil(hl.x), `axes stretched to fit the answer: ${readBoard.box}`);
+assert.ok(readBoard.box[0] <= 0 && readBoard.box[2] >= Math.ceil(hl.x), `axes stretched to fit the answer: ${readBoard.box}`);
 assert.ok(readBoard.created.length === 2 && readBoard.created[0].type === "curve" && readBoard.created[1].type === "point", "the line, then the highlighted answer");
 const zoomTop = readBoard.box[1] - readBoard.box[3];
 assert.ok(zoomTop / read.yStep >= 6, "fine grid steps for the tolerance");

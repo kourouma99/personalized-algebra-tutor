@@ -32,7 +32,10 @@ for (const concept of [linear, expo, quad]) {
     const [left, top, right, bottom] = view.box;
     const W = right - left, H = top - bottom;
     const tag = `${concept.id} #${n} ${JSON.stringify(params)}`;
-    const inMiddle = (x, y) => x >= left + 0.1 * W - EPS && x <= left + 0.9 * W + EPS && y >= bottom + 0.1 * H - EPS && y <= bottom + 0.9 * H + EPS;
+    // (an edge at 0 is the axis itself: the data starts there, so it has no margin to measure)
+    const inMiddle = (x, y) =>
+      (left === 0 || x >= left + 0.1 * W - EPS) && x <= left + 0.9 * W + EPS &&
+      (bottom === 0 || y >= bottom + 0.1 * H - EPS) && y <= bottom + 0.9 * H + EPS;
 
     // the answer point is inside the 10%-90% box
     ok(inMiddle(h.x, h.y), `${tag}: answer point (${h.x}, ${h.y}) in the 10-90% box ${view.box}`);
@@ -41,6 +44,11 @@ for (const concept of [linear, expo, quad]) {
     ok(inMiddle(read.readX, ry), `${tag}: reading point (${read.readX}, ${ry}) in the 10-90% box ${view.box}`);
     // everything plotted fits, with the edges on grid lines
     ok(left <= params.xMin && right >= view.xMax && bottom <= 0, `${tag}: all data inside ${view.box}`);
+    {
+      const allYs = Array.from({ length: view.xMax - params.xMin + 1 }, (_, i) => concept.evaluate(params, params.xMin + i));
+      const nonNegative = params.xMin >= 0 && allYs.every((v) => v >= 0) && h.y >= 0;
+      ok(!nonNegative || (left === 0 && bottom === 0), `${tag}: non-negative data: axes start at 0 (${view.box})`);
+    }
     for (const [v, step] of [[left, view.xStep], [right, view.xStep], [top, view.yStep], [bottom, view.yStep]]) {
       ok(Math.abs(v / step - Math.round(v / step)) < 1e-6, `${tag}: edge ${v} is on a grid line (step ${step})`);
     }

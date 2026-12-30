@@ -338,7 +338,7 @@ export function renderReadingGraph(elementId, concept, params, highlight = null)
     element.textContent = "Graph unavailable.";
     return view;
   }
-  const box = fitNarrow(view.box, element.clientWidth);
+  const box = roomForNumbers(view.box, element);
   const board = JXG.JSXGraph.initBoard(elementId, {
     ...boardOptionsFor(false),
     boundingbox: box,
@@ -351,6 +351,22 @@ export function renderReadingGraph(elementId, concept, params, highlight = null)
   // (no coordinate probe here: hovering must not reveal the answer to the reading question)
   miniBoards.push(board);
   return view;
+}
+
+/*
+  When the axes start at 0 (solveGraphView), the numbers beside them need a little room
+  OUTSIDE the data: left of the y-axis and below the x-axis, a few pixels' worth. This is only
+  room for the numbers; the data itself still starts at 0.
+*/
+function roomForNumbers(box, element) {
+  const w = element.clientWidth, h = element.clientHeight;
+  let [left, top, right, bottom] = box;
+  if (!(w > 0 && h > 0)) return box;
+  if (bottom >= 0) {
+    const share = 26 / h; // 26 px for the x numbers
+    bottom -= (share / (1 - share)) * (top - bottom);
+  }
+  return roomForYLabels([left, top, right, bottom], w);
 }
 
 /*
