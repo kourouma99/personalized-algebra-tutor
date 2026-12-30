@@ -8,6 +8,7 @@ export const ALLOWED_TYPES = [
   "session_start", "session_end", "new_scenario", "concept_change", "interest_change",
   "step_nav", "answer", "reanswer", "hint", "reveal", "skip", "autofill",
   "helper_open", "helper_close",
+  "step_return", "step_leave_unfinished", "skip_completed", "worksheet_state",
 ];
 
 // The keys of a validated row. class_code, student_code and dev belong to the sessions table.

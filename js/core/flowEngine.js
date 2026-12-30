@@ -59,6 +59,7 @@ export function createRun(flow, concept, params, context = {}, rng = Math.random
     progress: {},     // itemId -> see getProgress
     skipped: [],      // step indexes the student skipped (and hasn't finished yet)
     furthest: 0,      // the furthest step reached, so the step bar knows what can be visited
+    visited: [0],     // every step index the student has been on (for the end-of-worksheet state)
     groupMessages: {}, // group -> message, e.g. after auto-fill
   };
 }
@@ -112,6 +113,43 @@ export function canVisit(run, stepIndex, dev = false) {
 
 export function markVisited(run, stepIndex) {
   run.furthest = Math.max(run.furthest, stepIndex);
+  if (!run.visited.includes(stepIndex)) run.visited.push(stepIndex);
+}
+
+// What one step looks like so far, for the research log: attempts and hints used on its items
+// (all of them added up) and the items still unanswered (a table's cells are separate items)
+export function stepTotals(run, stepIndex) {
+  const items = run.steps[stepIndex].items;
+  const progress = items.map((it) => getProgress(run, it.id));
+  return {
+    attempts: progress.reduce((n, p) => n + p.attempts, 0),
+    hintsUsed: progress.reduce((n, p) => n + p.hints.length, 0),
+    unanswered: items.filter((it) => !isItemDone(run, it.id)).map((it) => it.id),
+    total: items.length,
+  };
+}
+
+/*
+  Where every step of the worksheet stands, for the research log:
+    completed              finished, never skipped
+    skipped                skipped, still not finished
+    skipped_then_completed skipped, and finished later
+    unfinished             visited, not finished, not skipped
+    not_reached            never visited
+*/
+export function worksheetState(run) {
+  const steps = run.steps.map((step, i) => {
+    const complete = isStepComplete(run, i);
+    const wasSkipped = run.skipped.includes(i);
+    const status = complete
+      ? wasSkipped ? "skipped_then_completed" : "completed"
+      : wasSkipped ? "skipped" : run.visited.includes(i) ? "unfinished" : "not_reached";
+    const { attempts, hintsUsed, unanswered } = stepTotals(run, i);
+    return { step: step.id, status, attempts, hintsUsed, ...(complete ? {} : { unanswered }) };
+  });
+  const counts = {};
+  for (const s of steps) counts[s.status] = (counts[s.status] ?? 0) + 1;
+  return { steps, counts };
 }
 
 // Items are revealed one "unit" at a time: a unit is a single item, or all items
@@ -396,6 +434,7 @@ export function revealAnswer(run, stepIndex, itemId) {
 export function skipStep(run, stepIndex) {
   if (isStepComplete(run, stepIndex)) return { entry: null };
   if (!run.skipped.includes(stepIndex)) run.skipped.push(stepIndex);
-  const open = run.steps[stepIndex].items.filter((it) => !isItemDone(run, it.id)).map((it) => it.id);
-  return { entry: logEntry(run, stepIndex, { type: "skip", unfinished: open }) };
+  const { attempts, hintsUsed, unanswered } = stepTotals(run, stepIndex);
+  // attempts and hintsUsed: everything tried on this step before skipping it
+  return { entry: logEntry(run, stepIndex, { type: "skip", unfinished: unanswered, attempts, hintsUsed }) };
 }

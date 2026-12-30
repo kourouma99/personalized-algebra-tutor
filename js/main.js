@@ -12,6 +12,9 @@ import {
   canVisit,
   markVisited,
   stepStatus,
+  stepTotals,
+  worksheetState,
+  isStepComplete,
   startEntry,
   isItemDone,
   visibleItems,
@@ -169,7 +172,10 @@ function startFlow(reason) {
   const values = concept.storyValues ? concept.storyValues(params) : params;
   const scenario = getScenario(concept.id, interest, values.variant);
   const settings = FORMAT_OVERRIDE ? { representFormat: FORMAT_OVERRIDE } : undefined;
-  setState({ flowRun: createRun(concept.flow, concept, params, { scenario, values, settings }), step: 0 });
+  logWorksheetState(reason); // the worksheet being replaced: how far the student got
+  const run = createRun(concept.flow, concept, params, { scenario, values, settings });
+  run.logContext = { concept: concept.id, interest: shortText(interest) }; // so its end state is logged under ITS concept
+  setState({ flowRun: run, step: 0 });
   record([startEntry(state.flowRun, { concept: concept.id, interest, params, reason })]);
 }
 
@@ -184,14 +190,57 @@ function record(entries) {
   }
 }
 
+// Research data about the worksheet as a whole. Every one of these is wrapped so that a problem
+// in logging can never break the page (the log's storage is already fault-tolerant if the server is down).
+function safely(fn) {
+  try {
+    return fn();
+  } catch (err) {
+    console.warn("Research logging skipped:", err.message);
+    return undefined;
+  }
+}
+
+// Each step's status (completed, skipped, skipped_then_completed, unfinished, not_reached).
+// Only logged when it changed since the last one for this worksheet.
+function logWorksheetState(reason) {
+  safely(() => {
+    const run = state.flowRun;
+    if (!run || !state.session) return;
+    const snapshot = worksheetState(run);
+    const key = JSON.stringify(snapshot);
+    if (run.lastLoggedState === key) return;
+    run.lastLoggedState = key;
+    researchLog.log({ type: "worksheet_state", reason, ...run.logContext, ...snapshot });
+  });
+}
+
+// After an answer, reveal or auto-answer: did a skipped step just get finished? Is the worksheet done?
+function checkProgress() {
+  safely(() => {
+    const run = state.flowRun;
+    if (!run) return;
+    const i = state.step;
+    run.loggedSkipCompleted ??= [];
+    if (run.skipped.includes(i) && isStepComplete(run, i) && !run.loggedSkipCompleted.includes(i)) {
+      run.loggedSkipCompleted.push(i);
+      const { attempts, hintsUsed } = stepTotals(run, i);
+      researchLog.log({ type: "skip_completed", attempts, hintsUsed });
+    }
+    if (run.steps.every((_, k) => isStepComplete(run, k))) logWorksheetState("complete");
+  });
+}
+
 function onAnswer(itemId, answer) {
   record([submitAnswer(state.flowRun, state.step, itemId, answer).entry]);
+  checkProgress();
   refreshAll();
 }
 
 // Several answers at once (a table with one Check button)
 function onAnswers(pairs) {
   record(submitGroup(state.flowRun, state.step, pairs).entries);
+  checkProgress();
   refreshAll();
 }
 
@@ -210,6 +259,7 @@ function onAutoAnswer(itemIds) {
     ? submitGroup(run, state.step, pairs).entries
     : pairs.map(([id, answer]) => submitAnswer(run, state.step, id, answer).entry);
   record(entries.filter(Boolean).map((entry) => ({ ...entry, auto: true })));
+  checkProgress();
   refreshAll();
 }
 
@@ -220,6 +270,7 @@ function onHint(itemId) {
 
 function onReveal(itemId) {
   record([revealAnswer(state.flowRun, state.step, itemId).entry]);
+  checkProgress();
   refreshAll();
 }
 
@@ -236,6 +287,27 @@ function goToStep(index, method = "step_bar") {
       toStep: run.steps[index].id,
       fromIndex: state.step,
       toIndex: index,
+    });
+    safely(() => {
+      // leaving a step with parts unanswered (a "skip" is logged by its own skip event)
+      const leaving = state.step;
+      if (method !== "skip" && !isStepComplete(run, leaving)) {
+        const { attempts, hintsUsed, unanswered, total } = stepTotals(run, leaving);
+        researchLog.log({ type: "step_leave_unfinished", method, unanswered, total, attempts, hintsUsed });
+      }
+      // coming back to a step that was skipped or left unfinished
+      if (run.visited.includes(index) && !isStepComplete(run, index)) {
+        const { attempts, hintsUsed, unanswered } = stepTotals(run, index);
+        researchLog.log({
+          type: "step_return",
+          method,
+          status: run.skipped.includes(index) ? "skipped" : "unfinished",
+          toStep: run.steps[index].id,
+          unanswered,
+          attempts,
+          hintsUsed,
+        });
+      }
     });
   }
   markVisited(run, index);
@@ -341,6 +413,7 @@ let wired = false; // the page's buttons are hooked up (done on the first sign-i
 // "Sign out": ends the research session and goes back to the sign-in screen,
 // so the next student starts a fresh session
 function signOutNow() {
+  logWorksheetState("sign_out");
   researchLog.endSession("sign_out");
   setState({ session: null });
   renderUserBar({ session: null });
@@ -387,7 +460,7 @@ async function startApp(session) {
   }
 
   // a fresh start for every student
-  setState({ concept: getConcept("linear-equation"), graphInteractive: false }); // opens on the guided linear flow
+  setState({ concept: getConcept("linear-equation"), graphInteractive: false, flowRun: null }); // opens on the guided linear flow
   const graphBtn = document.getElementById("graph-mode-btn");
   if (graphBtn) graphBtn.textContent = "Explore the graph";
 
@@ -395,7 +468,17 @@ async function startApp(session) {
 }
 
 function init() {
-  window.addEventListener("pagehide", () => researchLog.endSession("pagehide"));
+  // Leaving early: save where the student got to. "hidden" covers a tab switch or a phone closing
+  // the browser (pagehide may never fire there); the log's own flush sends it with keepalive.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "hidden") return;
+    logWorksheetState("hidden");
+    safely(() => researchLog.flush());
+  });
+  window.addEventListener("pagehide", () => {
+    logWorksheetState("pagehide");
+    researchLog.endSession("pagehide");
+  });
   renderSignIn(startApp);
 }
 

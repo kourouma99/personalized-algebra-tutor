@@ -36,7 +36,17 @@
     reanswer           the same, for another answer after a correct one (reanswer: true); an identical one within 3 s of the previous answer is not logged
     hint               item, hint (1 or 2), attempt, timeOnItemMs, timeOnStepMs
     reveal             item, attempt, hintsUsed, timeOnItemMs, timeOnStepMs
-    skip               unfinished (item ids), timeOnStepMs
+    skip               unfinished (item ids), attempts and hintsUsed on the step so far, timeOnStepMs
+    step_return        status ("skipped" | "unfinished": the step the student came back to), unanswered
+                       (item ids), attempts, hintsUsed, method
+    step_leave_unfinished   the step was left with parts unanswered: unanswered (item ids),
+                       total (items in the step), attempts, hintsUsed, method
+    skip_completed     a step that was skipped is now finished: attempts, hintsUsed
+    worksheet_state    reason ("complete" | "hidden" | "pagehide" | "sign_out" | "new_scenario" | ...),
+                       steps [{ step, status, attempts, hintsUsed, unanswered }], counts. status is
+                       completed | skipped | skipped_then_completed | unfinished | not_reached.
+                       Logged when the worksheet is finished, before a new scenario replaces it, and
+                       when the page is hidden or closed (only if it changed since the last one)
     autofill           items
     helper_open / helper_close   helper ("formula": the formula helper button), step it was on
   auto: true marks answers entered by the dev-mode Auto-answer button.
