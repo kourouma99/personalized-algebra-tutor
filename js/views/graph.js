@@ -48,7 +48,7 @@ export async function initGraphing() {
 
 import { makePoints } from "./table.js"; // the same points the table shows
 import { boundingBox, readingView, solveGraphView } from "../core/graphScale.js"; // axes numbers, shared with flows
-import { formatPoint, labelPlacement } from "../core/graphProbe.js"; // answer label placement
+import { formatNumber, formatPoint, labelPlacement, probeAt } from "../core/graphProbe.js"; // coordinate labels
 
 let graphBoard = null;
 let numberLineBoard = null;
@@ -98,21 +98,12 @@ function curveStyle() {
   return { strokeWidth: 2.5, strokeColor: inkColor(), highlightStrokeColor: hoverColor() };
 }
 
-// Hover style for table points: hovered points turn dark, grow, and show their coordinates.
+// Table points: they grow and darken under the pointer; their coordinates are shown by the
+// graph's ONE coordinate label (attachProbe), so a point never gets a second label of its own.
 const POINT_SIZE = 2;
 const HOVER_SIZE = 5;
 
-// "16.43" instead of "16.428571428571427"; whole numbers stay as they are
-function formatCoordinate(v) {
-  return String(Number(v.toFixed(2)));
-}
-
-/*
-  One table point that, on hover, gets darker and bigger and shows "(x, y)".
-  The label is a hidden text element next to the point; it is placed on the
-  inner side of the point so it doesn't fall off the edge of the graph.
-*/
-function addHoverPoint(board, p, [left, top, right, bottom]) {
+function addTablePoint(board, p) {
   const HOVER_COLOR = hoverColor();
   const point = board.create("point", [p.x, p.y], {
     fixed: true,
@@ -125,31 +116,9 @@ function addHoverPoint(board, p, [left, top, right, bottom]) {
     highlightFillOpacity: 1,
     highlightStrokeOpacity: 1,
   });
-
-  const onRight = p.x > (left + right) / 2;
-  const onTop = p.y > (top + bottom) / 2;
-  const dx = (right - left) * 0.02 * (onRight ? -1 : 1);
-  const dy = (top - bottom) * 0.04 * (onTop ? -1 : 1);
-  const label = board.create("text", [p.x + dx, p.y + dy, `(${formatCoordinate(p.x)}, ${formatCoordinate(p.y)})`], {
-    visible: false,
-    fixed: true,
-    highlight: false,
-    anchorX: onRight ? "right" : "left",
-    anchorY: onTop ? "top" : "bottom",
-    fontSize: 14,
-    strokeColor: HOVER_COLOR,
-    cssStyle: "font-weight: 600; background: rgba(255, 255, 255, 0.85); padding: 1px 4px; border-radius: 4px;",
-  });
-
-  point.on("over", () => {
-    point.setAttribute({ size: HOVER_SIZE });
-    label.setAttribute({ visible: true });
-  });
-  point.on("out", () => {
-    point.setAttribute({ size: POINT_SIZE });
-    label.setAttribute({ visible: false });
-  });
-  return { point, label };
+  point.on("over", () => point.setAttribute({ size: HOVER_SIZE }));
+  point.on("out", () => point.setAttribute({ size: POINT_SIZE }));
+  return point;
 }
 
 // y of the curve just left of, at, and just right of x: which way the line runs through the point
@@ -200,6 +169,68 @@ function addAnswerHighlight(board, highlight, box, { concept, params, widthPx, h
       cssStyle: "font-weight: 700; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff;",
     },
   });
+}
+
+/*
+  The graph's ONE coordinate label. Hovering (mouse) or tapping (touch) the curve, a table
+  point or the answer point shows "(x, y)" for that spot:
+    - a curve spot is snapped onto the line, x rounded to a sensible precision;
+    - a table point shows its exact values;
+    - the answer point already has its own permanent label, so the probe stays hidden there
+      (that is how a coordinate never appears twice).
+  The label goes on the side away from the line, like the answer label. showInfobox stays
+  off (boardOptionsFor); this is our own label. NOT attached to the graph-reading question
+  in Solve (renderReadingGraph), where it would hand over the answer.
+*/
+function attachProbe(board, container, { concept, params, points, highlight, box, xRange }) {
+  if (!container?.addEventListener) return;
+  const dot = board.create("point", [box[0], box[3]], {
+    visible: false, fixed: true, name: "", size: 4, highlight: false,
+    fillColor: hoverColor(), strokeColor: hoverColor(),
+  });
+  const label = board.create("text", [box[0], box[3], ""], {
+    visible: false, fixed: true, highlight: false, fontSize: 14, strokeColor: hoverColor(),
+    cssStyle: "font-weight: 700; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff;",
+  });
+  const hide = () => {
+    dot.setAttribute({ visible: false });
+    label.setAttribute({ visible: false });
+  };
+
+  const onPointer = (event) => {
+    const rect = container.getBoundingClientRect();
+    if (!(rect.width > 0 && rect.height > 0) || !board.getBoundingBox) return;
+    const [left, top, right, bottom] = board.getBoundingBox(); // current view (the graph may be panned or zoomed)
+    const pointer = {
+      x: left + ((event.clientX - rect.left) / rect.width) * (right - left),
+      y: top - ((event.clientY - rect.top) / rect.height) * (top - bottom),
+    };
+    const sx = (right - left) / rect.width;
+    const sy = (top - bottom) / rect.height;
+    const hit = probeAt(pointer, {
+      sx, sy, highlight, points, xRange,
+      evaluate: (x) => concept.evaluate(params, x),
+      spanX: right - left,
+    });
+    if (!hit || hit.kind === "answer") return hide();
+
+    const place = labelPlacement({
+      x: hit.x, y: hit.y,
+      ys: neighbours(concept, params, hit.x, right - left),
+      box: [left, top, right, bottom],
+      widthPx: rect.width, heightPx: rect.height,
+    });
+    const text = hit.kind === "curve" ? `(${formatNumber(hit.x)}, ${formatNumber(Number(hit.y.toPrecision(4)))})` : formatPoint(hit.x, hit.y);
+    label.setText(text);
+    label.setAttribute({ anchorX: place.anchorX, anchorY: place.anchorY, visible: true });
+    label.setPosition(JXG.COORDS_BY_USER, [hit.x + place.dirX * 10 * sx, hit.y + place.dirY * 12 * sy]);
+    dot.setPosition(JXG.COORDS_BY_USER, [hit.x, hit.y]);
+    dot.setAttribute({ visible: hit.kind === "curve" }); // a table point is already drawn
+    board.update();
+  };
+  container.addEventListener("pointermove", onPointer);
+  container.addEventListener("pointerdown", onPointer); // a tap on a touch screen
+  container.addEventListener("pointerleave", hide);
 }
 
 // 101 points from xMin to xMax, every y computed by concept.evaluate
@@ -317,6 +348,7 @@ export function renderReadingGraph(elementId, concept, params, highlight = null)
   const curve = sampleCurve(concept, curveParams, 200);
   board.create("curve", [curve.xs, curve.ys], { ...curveStyle(), highlight: false });
   if (highlight) addAnswerHighlight(board, highlight, box, { concept, params: curveParams, widthPx: element.clientWidth, heightPx: element.clientHeight });
+  // (no coordinate probe here: hovering must not reveal the answer to the reading question)
   miniBoards.push(board);
   return view;
 }
@@ -396,7 +428,7 @@ export function renderGraph(state, labels, options = {}) {
   // SECOND coordinate label stacked right on top of the highlight's, doubling it.
   for (const p of points) {
     if (highlight && p.x === highlight.x && p.y === highlight.y) continue;
-    addHoverPoint(graphBoard, p, [left, top, right, bottom]);
+    addTablePoint(graphBoard, p);
   }
 
   if (highlight) {
@@ -404,6 +436,16 @@ export function renderGraph(state, labels, options = {}) {
       concept: state.concept, params: curveParams, widthPx: surface.clientWidth, heightPx: surface.clientHeight,
     });
   }
+
+  // One coordinate label for hover/tap on the line, the table points and the answer point
+  attachProbe(graphBoard, surface, {
+    concept: state.concept,
+    params: curveParams,
+    points: points.filter((p) => !(highlight && p.x === highlight.x && p.y === highlight.y)),
+    highlight,
+    box: [left, top, right, bottom],
+    xRange: [curveParams.xMin, curveParams.xMax],
+  });
 }
 
 export function renderNumberLine(state, labels) {

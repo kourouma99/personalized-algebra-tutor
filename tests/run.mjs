@@ -36,6 +36,7 @@ const jobs = real
       ["logic/researchLog.test.mjs"],
       ["logic/graphReading.test.mjs"],
       ["logic/solveGraphLayout.test.mjs"],
+      ["logic/graphProbe.test.mjs"],
       ["page/signIn.page.mjs"],
       ["page/formulaHelper.page.mjs"],
       ...repeat(PAGE_RUNS, ["page/linear.page.mjs"]),
