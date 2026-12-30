@@ -136,7 +136,7 @@ assert.ok(hidden("graph"), "no outer graph card in Solve; the one graph is insid
 // The ONE Solve graph: the curve, then the highlighted answer point at (4, y(4)) --
 // drawn only once, not doubled by a separate hover point at the same spot.
 const zoom = boards.filter((x) => x.id === "reading-solve-read" && !x.freed).at(-1);
-assert.ok(zoom && zoom.box[2] >= 4 && zoom.box[2] < 6, `axes cover x = 4: ${zoom?.box}`);
+assert.ok(zoom && zoom.box[2] >= 4 && zoom.box[2] <= 6, `axes cover x = 4: ${zoom?.box}`);
 assert.equal(zoom.created.length, 2, "the line, then the highlighted answer");
 const hlPoint = zoom.created.find((e) => e.type === "point");
 assert.ok(hlPoint && hlPoint.args[0] === 4 && hlPoint.args[1] === y(4), "answer point highlighted on the one Solve graph");

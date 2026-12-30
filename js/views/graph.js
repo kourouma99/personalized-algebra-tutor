@@ -48,6 +48,7 @@ export async function initGraphing() {
 
 import { makePoints } from "./table.js"; // the same points the table shows
 import { boundingBox, readingView, solveGraphView } from "../core/graphScale.js"; // axes numbers, shared with flows
+import { formatPoint, labelPlacement } from "../core/graphProbe.js"; // answer label placement
 
 let graphBoard = null;
 let numberLineBoard = null;
@@ -151,6 +152,12 @@ function addHoverPoint(board, p, [left, top, right, bottom]) {
   return { point, label };
 }
 
+// y of the curve just left of, at, and just right of x: which way the line runs through the point
+function neighbours(concept, params, x, spanX) {
+  const d = spanX * 0.02;
+  return [concept.evaluate(params, x - d), concept.evaluate(params, x), concept.evaluate(params, x + d)];
+}
+
 /*
   Marks the Solve answer in orange, permanently, with its coordinates. Used by both
   the big graph (renderGraph, e.g. Explain) and the one graph in Solve (renderReadingGraph).
@@ -164,23 +171,32 @@ function addHoverPoint(board, p, [left, top, right, bottom]) {
   the label). A white text-shadow halo keeps the coordinates readable over the grid
   without ever painting over the line.
 */
-function addAnswerHighlight(board, highlight, [left, top, right, bottom]) {
-  const onRight = highlight.x > (left + right) / 2;
-  const nearTop = highlight.y > top - (top - bottom) * 0.15; // keep the label from running off the top edge
+function addAnswerHighlight(board, highlight, box, { concept, params, widthPx, heightPx } = {}) {
+  const [left, top, right, bottom] = box;
+  // The label goes on the side AWAY from the line (above-left of a rising line, above-right of a
+  // falling one), and on the other side if the first would run off the board.
+  const place = labelPlacement({
+    x: highlight.x,
+    y: highlight.y,
+    ys: concept ? neighbours(concept, params, highlight.x, right - left) : [0, 0, 1],
+    box,
+    widthPx,
+    heightPx,
+  });
   board.create("point", [highlight.x, highlight.y], {
     fixed: true,
     size: 6,
     fillColor: answerColor(),
     strokeColor: answerColor(),
     highlight: false,
-    name: `(${formatCoordinate(highlight.x)}, ${formatCoordinate(highlight.y)})`,
+    name: formatPoint(highlight.x, highlight.y),
     withLabel: true,
     label: {
       fontSize: 14,
       strokeColor: answerColor(),
-      anchorX: onRight ? "right" : "left",
-      anchorY: nearTop ? "top" : "bottom",
-      offset: [onRight ? -10 : 10, nearTop ? -12 : 12],
+      anchorX: place.anchorX,
+      anchorY: place.anchorY,
+      offset: [place.dirX * 10, place.dirY * 12],
       cssStyle: "font-weight: 700; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff;",
     },
   });
@@ -300,7 +316,7 @@ export function renderReadingGraph(elementId, concept, params, highlight = null)
   const curveParams = { ...params, xMax: view.xMax };
   const curve = sampleCurve(concept, curveParams, 200);
   board.create("curve", [curve.xs, curve.ys], { ...curveStyle(), highlight: false });
-  if (highlight) addAnswerHighlight(board, highlight, box);
+  if (highlight) addAnswerHighlight(board, highlight, box, { concept, params: curveParams, widthPx: element.clientWidth, heightPx: element.clientHeight });
   miniBoards.push(board);
   return view;
 }
@@ -383,7 +399,11 @@ export function renderGraph(state, labels, options = {}) {
     addHoverPoint(graphBoard, p, [left, top, right, bottom]);
   }
 
-  if (highlight) addAnswerHighlight(graphBoard, highlight, [left, top, right, bottom]);
+  if (highlight) {
+    addAnswerHighlight(graphBoard, highlight, [left, top, right, bottom], {
+      concept: state.concept, params: curveParams, widthPx: surface.clientWidth, heightPx: surface.clientHeight,
+    });
+  }
 }
 
 export function renderNumberLine(state, labels) {

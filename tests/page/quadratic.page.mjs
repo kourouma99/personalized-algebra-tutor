@@ -132,7 +132,7 @@ type([solve.answer]);
 assert.ok(hidden("graph"), "no outer graph card in Solve; the one graph is inside the reading item");
 const read = item("solve-read");
 const zoom = boards.filter((b) => b.id === "reading-solve-read" && !b.freed).at(-1);
-assert.ok(zoom && zoom.box[2] < 2 * h + 2, "graph over 0..2h");
+assert.ok(zoom && zoom.box[2] <= 2 * h + 2, "graph over 0..2h");
 assert.equal(zoom.created.length, 2, "the line, then the highlighted answer");
 const hlPoint = zoom.created.find((e) => e.type === "point");
 assert.ok(hlPoint && hlPoint.args[0] === solve.answer && hlPoint.args[1] === solve.target, "answer point highlighted on the one Solve graph");

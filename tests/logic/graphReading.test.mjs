@@ -38,7 +38,7 @@ for (const concept of [linear, expo]) {
 
     // reading x: small, inside the graph, not in the table, not the highlighted x
     // (exponential has no whole x left over: 0..5 is the table plus the Solve x, so it reads a table x)
-    ok(read.readX > params.xMin && read.readX <= params.xMax && read.readX !== h.x, `readX ${read.readX}`);
+    ok(read.readX > params.xMin && read.readX <= solveGraphView(concept, params, h).xMax && read.readX !== h.x, `readX ${read.readX}`);
     ok(concept === expo || !tableXs.includes(read.readX), "reading x is not a table x");
     ok(Number.isInteger(read.readX), "x counts things: the reading x is a whole number");
     {

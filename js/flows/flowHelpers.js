@@ -154,6 +154,7 @@ export function graphReadItem({ concept, params, readX, highlight }) {
 /*
   Picks the x for the Solve graph-reading question. Rules:
     - a WHOLE number (x counts rounds, games, songs, ... so 2.5 would make no sense);
+    - between 25% and 75% of the graph's x range, on a vertical grid line;
     - not the first x (on the y-axis), not the highlighted answer's x, and (if possible) not one of `avoid` (the table's x
       values, which the student has already seen the y for);
     - y is READABLE on the Solve graph: at least 15% of the graph's height away from the
@@ -164,20 +165,34 @@ export function graphReadItem({ concept, params, readX, highlight }) {
   `choose(list)` picks one item (the flow's random choice).
 */
 export function pickReadX({ concept, params, highlight, avoid = [], choose }) {
-  const { box } = solveGraphView(concept, params, highlight);
+  const { box, xStep, xMax } = solveGraphView(concept, params, highlight);
   const height = box[1] - box[3];
   const room = (x) => {
     const y = concept.evaluate(params, x);
     return Math.min(y - box[3], box[1] - y) / height; // share of the height to the nearer edge
   };
-  // (x = xMin sits right on the y-axis, where the line is not read but known, so it is skipped)
-  const whole = range(Math.ceil(params.xMin) + 1, Math.floor(params.xMax)).filter((x) => x !== highlight?.x);
-  const readable = (list) => list.filter((x) => room(x) >= 0.15);
-  const mostRoom = (list) => (list.length ? list.reduce((best, x) => (room(x) > room(best) ? x : best)) : null);
-  const fresh = whole.filter((x) => !avoid.includes(x));
-  if (readable(fresh).length) return choose(readable(fresh));
-  if (fresh.length) return mostRoom(fresh);
-  return readable(whole).length ? choose(readable(whole)) : mostRoom(whole);
+  const lo = params.xMin + 0.25 * (xMax - params.xMin);
+  const hi = params.xMin + 0.75 * (xMax - params.xMin);
+  const inWindow = (x) => x >= lo - 1e-9 && x <= hi + 1e-9;
+  // whole numbers on a grid line (x = xMin is on the y-axis: the line is known there, not read)
+  const whole = range(Math.ceil(params.xMin) + 1, Math.floor(xMax)).filter((x) => x !== highlight?.x);
+  const onGrid = whole.filter((x) => x % xStep === 0);
+  const fresh = (x) => !avoid.includes(x);
+  const readable = (x) => room(x) >= 0.15;
+  const mostRoom = (list) => list.reduce((best, x) => (room(x) > room(best) ? x : best));
+
+  // The first group that has anyone in it wins; within the group, readable ones are picked at random
+  const groups = [
+    onGrid.filter((x) => inWindow(x) && fresh(x) && readable(x)),
+    onGrid.filter((x) => inWindow(x) && readable(x)),
+  ];
+  for (const g of groups) if (g.length) return choose(g);
+  // Nothing readable: the roomiest grid x in the middle half, then any whole x
+  const middle = onGrid.filter(inWindow);
+  const freshMiddle = middle.filter(fresh);
+  if (freshMiddle.length) return mostRoom(freshMiddle);
+  if (middle.length) return mostRoom(middle);
+  return mostRoom(whole.length ? whole : [Math.ceil(params.xMin) + 1]);
 }
 
 // Whole numbers from lo to hi, both included

@@ -49,6 +49,9 @@ export function readingView(concept, params, highlight = null) {
   };
 }
 
+// How far the Solve graph reaches past the answer point and all plotted data (share of the data's size)
+export const SOLVE_MARGIN = 0.15;
+
 /*
   Widens `box` ([left, top, right, bottom]) until `point` is at least `frac` of the box's
   width/height away from every edge (default 10%, bottom included), so the point and its
@@ -81,12 +84,20 @@ export function solveGraphView(concept, params, highlight = null) {
     xs.push(highlight.x);
     ys.push(highlight.y);
   }
-  let box = boundingBox(xs, ys);
-  if (highlight) box = keepPointInside(box, highlight); // the point and its label stay 10% from every edge
-  return {
-    box,
-    xStep: Math.max(1, niceStep(box[2] - box[0], 20)), // x counts things (days, games): no 0.5 marks
-    yStep: niceStep(box[1] - box[3], 15),
-    xMax,
-  };
+  // The data: the whole x range drawn, the answer point, and y = 0
+  const x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const y0 = Math.min(0, ...ys), y1 = Math.max(...ys);
+  const spanX = x1 - x0 || 1, spanY = y1 - y0 || 1;
+  // Grid steps first (about 20 lines across, 15 up, over the data plus its margins) ...
+  const xStep = Math.max(1, niceStep(spanX * (1 + 2 * SOLVE_MARGIN), 20)); // x counts things (days, games): no 0.5 marks
+  const yStep = niceStep(spanY * (1 + 2 * SOLVE_MARGIN), 15);
+  // ... then every edge sits 15% of the data past it, rounded OUT to a grid line
+  let box = [
+    Math.floor((x0 - SOLVE_MARGIN * spanX) / xStep + 1e-9) * xStep,
+    Math.ceil((y1 + SOLVE_MARGIN * spanY) / yStep - 1e-9) * yStep,
+    Math.ceil((x1 + SOLVE_MARGIN * spanX) / xStep - 1e-9) * xStep,
+    Math.floor((y0 - SOLVE_MARGIN * spanY) / yStep + 1e-9) * yStep,
+  ];
+  if (highlight) box = keepPointInside(box, highlight); // safety net: 10% from every edge
+  return { box, xStep, yStep, xMax };
 }
